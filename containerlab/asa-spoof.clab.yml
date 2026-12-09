@@ -1,0 +1,73 @@
+# containerlab topology — ASA spoofing misconfiguration lab
+# Boot: sudo containerlab deploy -t asa-spoof.clab.yml   (ASAv nodes take 5-7 min)
+# Watch: docker logs -f clab-asa-spoof-asa-l   until "healthy"
+#
+# Requires: a vrnetlab/vr-asav image built from github.com/srl-labs/vrnetlab
+#           and a host with nested virtualization enabled.
+name: asa-spoof
+
+topology:
+  kinds:
+    cisco_asav:
+      image: vrnetlab/vr-asav:9.23.1   # <-- replace with the tag you built
+    linux:
+      image: wbitt/network-multitool:latest   # has ip, tcpdump; add scapy/strongswan as noted
+
+  nodes:
+    # --- firewalls (startup-config injected) ------------------------------
+    asa-l:
+      kind: cisco_asav
+      startup-config: configs/asa-l.cfg
+    asa-r1:
+      kind: cisco_asav
+      startup-config: configs/asa-r1.cfg
+    asa-r2:
+      kind: cisco_asav
+      startup-config: configs/asa-r2.cfg
+
+    # --- WAN core router (routes device publics to the right ASA) ---------
+    wan:
+      kind: linux
+      binds:
+        - devices/wan-boot.sh:/wan-boot.sh:ro
+      exec:
+        - bash /wan-boot.sh
+
+    # --- tunneling devices (strongSwan) -----------------------------------
+    tun-l:
+      kind: linux
+      binds:
+        - ../common/tun-l.ipsec.conf:/etc/swanctl/conf.d/lab.conf:ro
+        - devices/tun-l-boot.sh:/boot.sh:ro
+      exec: [bash /boot.sh]
+    tun-r1:
+      kind: linux
+      binds:
+        - ../common/tun-r1.ipsec.conf:/etc/swanctl/conf.d/lab.conf:ro
+        - devices/tun-r1-boot.sh:/boot.sh:ro
+      exec: [bash /boot.sh]
+    tun-r2:
+      kind: linux
+      binds:
+        - ../common/tun-r2.ipsec.conf:/etc/swanctl/conf.d/lab.conf:ro
+        - devices/tun-r2-boot.sh:/boot.sh:ro
+      exec: [bash /boot.sh]
+
+    # --- attacker (spoof source) ------------------------------------------
+    attacker:
+      kind: linux
+      binds:
+        - ../common/spoof_test.py:/spoof_test.py:ro
+        - devices/attacker-boot.sh:/boot.sh:ro
+      exec: [bash /boot.sh]
+
+  links:
+    # WAN fabric: each ASA outside + attacker meet the core
+    - endpoints: ["asa-l:eth1",    "wan:eth1"]    # Gig0/0 outside
+    - endpoints: ["asa-r1:eth1",   "wan:eth2"]
+    - endpoints: ["asa-r2:eth1",   "wan:eth3"]
+    - endpoints: ["attacker:eth1", "wan:eth4"]
+    # device segments behind each ASA
+    - endpoints: ["asa-l:eth2",    "tun-l:eth1"]  # Gig0/1 dmz
+    - endpoints: ["asa-r1:eth2",   "tun-r1:eth1"]
+    - endpoints: ["asa-r2:eth2",   "tun-r2:eth1"]

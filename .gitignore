@@ -1,0 +1,11 @@
+# licensed / large images — never commit
+*.qcow2
+*.vmdk
+*.ova
+# clab runtime
+clab-*/
+*.tar.gz
+.clab/
+# editor noise
+*.swp
+.DS_Store

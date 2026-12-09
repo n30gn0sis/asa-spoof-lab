@@ -1,0 +1,119 @@
+# HANDOFF — ASA spoofing misconfiguration lab
+
+Context carried over from the chat that built this. A fresh Claude Code session
+has none of that conversation, so this file is the source of truth for intent and
+decisions. Read it first.
+
+## What this lab is
+
+A reproducible lab that proves how a Cisco ASA should block a WAN packet that
+**spoofs a remote tunneling device's public IP** to reach a local tunneling
+device — and which misconfigurations let it through.
+
+It models a scenario that evolved over the design conversation:
+
+- **Left network (Net 1):** a tunneling instance (IPsec) on a routed public DMZ
+  behind the **Left ASA**. Address 203.0.113.2, no NAT.
+- **Right-1 (Net 2):** a tunneling instance, public IP 198.51.100.20. In the
+  FINAL scenario a **new Right-1 ASA** was added, so the Right-1 device now sits
+  on a DMZ behind it and its device tunnel rides inside an ASA-to-ASA tunnel.
+- **Right-2 (Net 3):** a tunneling device (10.3.1.10) inside, behind the
+  **Right-2 ASA**, already tunneled to the Left ASA.
+
+Tunnels:
+- **B** = Left ASA <-> Right-2 ASA (IKEv2 VTI). Device tunnel **C** rides inside B.
+- **D** = Left ASA <-> Right-1 ASA (IKEv2 VTI, the new one). Device tunnel **A**
+  rides inside D.
+
+The device under test is the **Left ASA (asa-l)**.
+
+## The security model being tested
+
+A spoofed packet (src 198.51.100.20 -> dst 203.0.113.2) arriving on asa-l's
+OUTSIDE interface must be blocked by TWO independent layers:
+
+1. **No outside permit toward the DMZ device.** The outside interface has no
+   access-group permitting anything to 203.0.113.2. Device tunnels are permitted
+   only on their own VTI interfaces.
+2. **Anti-spoof.** `ip verify reverse-path interface outside` + a floating
+   `route Null0 198.51.100.20/32 ... 250`. With tunnel D up, the route to that
+   source is the VTI; with D down, Null0 takes over. Either way the source is
+   never valid arriving on outside.
+
+A packet gets through only if ONE group-1 failure AND ONE group-2 failure are
+both present. The `misconfigs/` folder isolates each one; `misconfigs/README.md`
+holds the full pair matrix.
+
+## Addressing (all placeholders, kept consistent across both labs)
+
+| Node    | Interface      | Address          |
+|---------|----------------|------------------|
+| asa-l   | Gig0/0 outside | 100.64.1.1/30    |
+| asa-l   | Gig0/1 dmz     | 203.0.113.1/29   |
+| tun-l   | eth1           | 203.0.113.2/29   |
+| asa-r1  | Gig0/0 outside | 100.64.2.1/30    |
+| asa-r1  | Gig0/1 dmz     | 198.51.100.17/29 |
+| tun-r1  | eth1           | 198.51.100.20/29 |
+| asa-r2  | Gig0/0 outside | 100.64.3.1/30    |
+| asa-r2  | Gig0/1 inside  | 10.3.1.1/24      |
+| tun-r2  | eth1           | 10.3.1.10/24     |
+| wan     | core router    | 100.64.x.2 each  |
+| attacker| eth1           | 100.64.9.2/30    |
+
+WAN core routes 203.0.113.0/29 -> 100.64.1.1 and 198.51.100.16/29 -> 100.64.2.1,
+with rp_filter OFF so the spoof actually reaches asa-l (the device under test).
+
+## Lab server (where containerlab runs)
+
+Target is an **Ubuntu 24.04 VM on a vSphere cluster**. Critical prerequisite:
+nested virtualization must be exposed to that VM, or the ASAv (a QEMU VM inside
+the container) never boots.
+
+- vSphere: VM powered off -> Edit Settings -> CPU -> "Expose hardware assisted
+  virtualization to the guest OS" (or advanced param `vhv.enable = TRUE`).
+- Verify in guest: `egrep -c '(vmx|svm)' /proc/cpuinfo` > 0 and `kvm-ok` passes.
+- EVC baseline on the cluster can strip VT-x even with vhv.enable set — check with
+  the vSphere admin if `/proc/cpuinfo` still shows no vmx.
+- Give the VM 6-8 vCPU, 16 GB RAM with a memory reservation, 60 GB disk.
+- ASAv image must be built with the **srl-labs fork** of vrnetlab, not upstream.
+
+## How to run the test
+
+1. `sudo containerlab deploy -t containerlab/asa-spoof.clab.yml` (ASAv ~5-7 min to healthy).
+2. On tun-l: `tcpdump -ni eth1 'udp port 500 or esp'`.
+3. On attacker: `python3 /spoof_test.py`.
+4. On asa-l: run the checks in `common/verify-on-asa-l.txt`.
+5. Apply one group-1 + one group-2 snippet, re-fire, record whether tun-l sees it.
+6. Repeat with tunnel D shut to exercise the missing-Null0 case.
+
+## Open TODOs (offered in chat, not yet built)
+
+- [ ] **Matrix driver script** — a bash runner that, per misconfig pair: applies
+      the snippet over SSH/console to asa-l, fires the spoof from attacker,
+      captures tun-l + `show asp drop`, rolls back, and logs PASS/FAIL vs the
+      expected matrix. This is the main next piece.
+- [ ] **Batfish static check** — flag the same misconfigs straight from the
+      configs (no boot): outside ACL permitting the DMZ host, missing uRPF,
+      missing Null0, stale host route. Lets you catch them without the lab.
+- [ ] **Unlicensed-ASAv cipher fallback** — demo-mode ASAv may lack AES-GCM-256.
+      If `show version | include Encryption` is bare, add CBC/3DES fallback
+      proposals for the device tunnels (the spoof test itself needs no tunnel up).
+- [ ] **PNETLab parity** — configs are copied under `pnetlab/`; if the driver
+      script is console-based, generalize it so it works there too.
+
+## Design decisions to preserve
+
+- Lab uses **PSK** on the ASA tunnels to avoid standing up a PKI; the production
+  design in the chat used **certificate auth** (CNSA, group 20, AES-GCM-256).
+  Don't "fix" the PSK to certs unless asked — it's a deliberate lab simplification.
+- No NAT anywhere on the device paths; the devices sit on routed public DMZs.
+- Keep addressing and object names identical across containerlab and pnetlab.
+
+## File map
+
+See `README.md` for the full tree. Key entry points:
+- `containerlab/asa-spoof.clab.yml` — topology
+- `containerlab/configs/asa-l.cfg`  — device under test (baseline = blocked)
+- `containerlab/misconfigs/`         — the 7 snippets + pair matrix
+- `common/spoof_test.py`             — the attack
+- `common/verify-on-asa-l.txt`       — the asa-l checks
