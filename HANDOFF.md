@@ -79,23 +79,54 @@ the container) never boots.
 
 ## How to run the test
 
-1. `sudo containerlab deploy -t containerlab/asa-spoof.clab.yml` (ASAv ~5-7 min to healthy).
-2. On tun-l: `tcpdump -ni eth1 'udp port 500 or esp'`.
-3. On attacker: `python3 /spoof_test.py`.
-4. On asa-l: run the checks in `common/verify-on-asa-l.txt`.
-5. Apply one group-1 + one group-2 snippet, re-fire, record whether tun-l sees it.
-6. Repeat with tunnel D shut to exercise the missing-Null0 case.
+0. Once per lab server: `docker build -t asa-spoof/tools:latest containerlab/devices`
+   (Linux node image with strongSwan + scapy) and `apt-get install -y expect sshpass`.
+1. `sudo containerlab deploy -t containerlab/asa-spoof.clab.yml` (ASAv ~5-7 min to healthy),
+   then `containerlab/scripts/post-deploy.sh` (waits for healthy, clears the ASA 9.24
+   forced first-login password change so scripted SSH works).
+2. Device tunnels (optional for the spoof test): on tun-l,
+   `swanctl --initiate --child a` and `swanctl --initiate --child c`.
+3. On tun-l, capture only the spoofed packets (legit tunnel traffic shares the source IP):
+   `tcpdump -ni eth1 '(esp and ip[20:4]=0xdeadbeef) or (udp port 500 and udp[8:4]=0)'`.
+4. On attacker: `python3 /spoof_test.py`.
+5. On asa-l: run the checks in `common/verify-on-asa-l.txt`, e.g.
+   `containerlab/scripts/asa.exp asa-l "show asp drop"`.
+6. Apply one group-1 + one group-2 snippet, re-fire, record whether tun-l sees it.
+7. Repeat with tunnel D shut to exercise the missing-Null0 case.
+
+## Verified baseline (2026-12-09, ASAv 9.24(10)1, containerlab 0.83.0)
+
+- ASA tunnels B and D up; device tunnels A and C up and passing traffic through them.
+- Spoof fired from attacker: both packets reach asa-l outside, asa-l counts 2 x
+  `rpf-violated`, tun-l sees nothing. Layer 2 (anti-spoof) drops first, so layer 1
+  (no outside permit) is only exercised once a group-2 misconfig is applied.
+
+## containerlab-specific gotchas (all handled in the configs)
+
+- vrnetlab pushes the startup-config over the serial console: `terminal width 511`
+  must be line 1 and the configs must be pure ASCII, or the push hangs.
+- vrnetlab owns `route management 0.0.0.0 0.0.0.0`; a second default via outside is
+  rejected, so asa-r1/asa-r2 use `route outside 100.64.0.0 255.255.0.0` instead.
+- ASAv uses 169.254.1.0 on Internal-Data0/0, so tunnel D's link is 169.254.11.0/30.
+- strongSwan needs `mobike = no`, otherwise IKE_AUTH moves to UDP 4500, which the
+  ASA ACLs do not permit.
+- ASA access: SSH as `admin` / `CiscoAsa1!` (vrnetlab default) via `scripts/asa.exp`;
+  serial console is `telnet 127.0.0.1 5000` inside each ASA container.
 
 ## Open TODOs (offered in chat, not yet built)
 
-- [ ] **Matrix driver script** — a bash runner that, per misconfig pair: applies
+- [x] **Matrix driver script** - built: `containerlab/scripts/matrix.sh` (SSH-based,
+      `--full` for all 40 combinations; results under `containerlab/results/`).
+      Original note: — a bash runner that, per misconfig pair: applies
       the snippet over SSH/console to asa-l, fires the spoof from attacker,
       captures tun-l + `show asp drop`, rolls back, and logs PASS/FAIL vs the
       expected matrix. This is the main next piece.
 - [ ] **Batfish static check** — flag the same misconfigs straight from the
       configs (no boot): outside ACL permitting the DMZ host, missing uRPF,
       missing Null0, stale host route. Lets you catch them without the lab.
-- [ ] **Unlicensed-ASAv cipher fallback** — demo-mode ASAv may lack AES-GCM-256.
+- [x] **Unlicensed-ASAv cipher fallback** (not needed: unlicensed 9.24(10)1 shows
+      Encryption-3DES-AES Enabled and AES-GCM-256 tunnels come up)
+      Original note: — demo-mode ASAv may lack AES-GCM-256.
       If `show version | include Encryption` is bare, add CBC/3DES fallback
       proposals for the device tunnels (the spoof test itself needs no tunnel up).
 - [ ] **PNETLab parity** — configs are copied under `pnetlab/`; if the driver

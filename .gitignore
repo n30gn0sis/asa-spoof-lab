@@ -9,3 +9,6 @@ clab-*/
 # editor noise
 *.swp
 .DS_Store
+
+# matrix driver output
+containerlab/results/

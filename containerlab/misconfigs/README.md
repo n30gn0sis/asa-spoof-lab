@@ -21,7 +21,7 @@ the bottom of the file.
 | File                    | What it does                                           |
 |-------------------------|--------------------------------------------------------|
 | `g2-no-urpf.cfg`          | removes unicast RPF on outside                        |
-| `g2-leftover-hostroute.cfg` | re-adds `route outside 198.51.100.20` (source valid)|
+| `g2-leftover-hostroute.cfg` | stale floating `route outside 198.51.100.20 ... 5` (only leaks when D is down)|
 | `g2-no-null0.cfg`         | removes the floating Null0 (only leaks when D is down)|
 
 ## Expected result matrix
@@ -32,10 +32,19 @@ the bottom of the file.
 | leftover-passthru     | none                   | DROP (uRPF) | DROP (uRPF) |
 | none                  | no-urpf                | DROP (ACL)  | DROP (ACL)  |
 | leftover-passthru     | no-urpf                | **REACHES** | **REACHES** |
-| leftover-passthru     | leftover-hostroute     | **REACHES** | **REACHES** |
+| leftover-passthru     | leftover-hostroute     | DROP (uRPF->vti) | **REACHES** |
 | leftover-passthru     | no-null0               | DROP (uRPF->vti) | **REACHES** |
 | broad-permit          | no-urpf                | **REACHES** | **REACHES** |
 | seclevel (lvl0)       | no-urpf                | **REACHES** | **REACHES** |
 
-`no-null0` only leaks with D down, because with D up the uRPF check still finds
-the vti-r1 route for 198.51.100.20 and passes it there, not out outside.
+`no-null0` and `leftover-hostroute` only leak with D down. With D up the uRPF
+check still finds the vti-r1 host route for 198.51.100.20, so the source is not
+valid on outside. With D down:
+
+- `no-null0`: nothing more specific is left, so the source resolves to the
+  covering `route outside 198.51.100.16/29` (the lab's stand-in for a default
+  route) and passes uRPF on outside.
+- `leftover-hostroute`: the stale distance-5 host route beats the distance-250
+  Null0 and points the source at outside.
+
+Verified on ASAv 9.24(10)1 with `containerlab/scripts/matrix.sh --full`.

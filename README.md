@@ -68,4 +68,4 @@ squarely on the Left ASA, which is the device under test).
 3. Fire the spoof from attacker (`common/spoof_test.py`).
 4. Read `show asp drop`, `show access-list`, `packet-tracer` on asa-l.
 5. Apply one group-1 + one group-2 misconfig, re-fire, record whether it reaches tun-l.
-6. Repeat with tunnel D shut (`crypto ikev2 ... ` down) to exercise the missing-Null0 case.
+6. Repeat with tunnel D shut (`interface Tunnel1` / `shutdown` on asa-l) to exercise the missing-Null0 case.

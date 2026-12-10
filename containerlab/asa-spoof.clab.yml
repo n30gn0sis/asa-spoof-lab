@@ -2,16 +2,16 @@
 # Boot: sudo containerlab deploy -t asa-spoof.clab.yml   (ASAv nodes take 5-7 min)
 # Watch: docker logs -f clab-asa-spoof-asa-l   until "healthy"
 #
-# Requires: a vrnetlab/vr-asav image built from github.com/srl-labs/vrnetlab
+# Requires: a vrnetlab/cisco_asav image built from github.com/srl-labs/vrnetlab
 #           and a host with nested virtualization enabled.
 name: asa-spoof
 
 topology:
   kinds:
     cisco_asav:
-      image: vrnetlab/vr-asav:9.23.1   # <-- replace with the tag you built
+      image: vrnetlab/cisco_asav:9-24-10-1
     linux:
-      image: wbitt/network-multitool:latest   # has ip, tcpdump; add scapy/strongswan as noted
+      image: asa-spoof/tools:latest   # built from devices/Dockerfile (multitool + strongSwan + scapy)
 
   nodes:
     # --- firewalls (startup-config injected) ------------------------------

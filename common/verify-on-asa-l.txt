@@ -1,6 +1,6 @@
 # Run these on asa-l after each spoof fire
 packet-tracer input outside udp 198.51.100.20 500 203.0.113.2 500
-packet-tracer input outside esp 198.51.100.20 203.0.113.2
+packet-tracer input outside rawip 198.51.100.20 50 203.0.113.2
 show asp drop | include rpf|acl|sp-security-failed
 show access-list | include TUN-L
 show route 198.51.100.20

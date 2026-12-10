@@ -1,0 +1,18 @@
+#!/usr/bin/expect -f
+# usage: asa-firstlogin.exp <host> <user> <password>
+# ASA 9.24 forces a password change on a local user's first SSH login, which
+# breaks non-interactive SSH. This completes it once, keeping the same password.
+# Safe to re-run: on later logins it just logs in and exits.
+set timeout 20
+lassign $argv host user pw
+spawn ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR $user@$host
+expect {
+  -re "assword:"             { send "$pw\r"; exp_continue }
+  -re "Enter old password:"  { send "$pw\r"; exp_continue }
+  -re "Enter new password:"  { send "$pw\r"; exp_continue }
+  -re "Confirm new password:" { send "$pw\r"; exp_continue }
+  -re "\[>#\] ?$"            { send "exit\r" }
+  timeout { puts "\nTIMEOUT"; exit 1 }
+  eof     { exit 0 }
+}
+expect eof

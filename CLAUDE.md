@@ -26,9 +26,10 @@ two independent layers; `misconfigs/` isolates the failures that let it through.
 ## Running
 
 Lab server is an Ubuntu 24.04 VM on vSphere with nested virt exposed. See HANDOFF.md.
-`sudo containerlab deploy -t containerlab/asa-spoof.clab.yml`
+`sudo containerlab deploy -t containerlab/asa-spoof.clab.yml`, then `containerlab/scripts/post-deploy.sh`.
+Run ASA commands with `containerlab/scripts/asa.exp <node> "<cmd>" ...`.
 
 ## Next up
 
-The main unbuilt piece is the misconfig-matrix driver script (apply pair -> fire
-spoof -> capture -> roll back -> log vs expected). See HANDOFF.md "Open TODOs".
+The misconfig-matrix driver is `containerlab/scripts/matrix.sh` (apply pair -> fire
+spoof -> capture -> roll back -> log vs expected). Remaining items: HANDOFF.md "Open TODOs".

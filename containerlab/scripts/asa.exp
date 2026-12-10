@@ -1,0 +1,46 @@
+#!/usr/bin/expect -f
+# Run commands on a lab ASA over SSH in enable mode and print their output.
+#   asa.exp <node> "show route" "show asp drop"
+#   asa.exp asa-l "configure terminal" "no ip verify reverse-path interface outside" "end"
+# <node> is the short name (asa-l, asa-r1, asa-r2). Credentials default to the
+# vrnetlab lab values; override with LAB / ASA_USER / ASA_PASS.
+# Run post-deploy.sh once after each deploy first.
+proc envor {name def} { global env; if {[info exists env($name)]} { return $env($name) }; return $def }
+set lab  [envor LAB asa-spoof]
+set user [envor ASA_USER admin]
+set pw   [envor ASA_PASS CiscoAsa1!]
+set node [lindex $argv 0]
+set cmds [lrange $argv 1 end]
+set timeout 30
+# keep whole command outputs (default buffer is 2000 bytes and truncates show run)
+match_max -d 2000000
+log_user 0
+set prompt {\r[^\r\n ]+[>#] $}
+spawn ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR $user@clab-$lab-$node
+expect {
+  -re "assword:" { send "$pw\r"; exp_continue }
+  -re "Enter old password:" { puts stderr "first-login password change pending: run post-deploy.sh"; exit 2 }
+  -re $prompt {}
+  timeout { puts stderr "timeout logging in to $node"; exit 1 }
+  eof     { puts stderr "connection to $node closed"; exit 1 }
+}
+send "enable\r"
+expect -re "assword:" ; send "$pw\r"
+expect -re $prompt
+send "terminal pager 0\r"
+expect -re $prompt
+foreach c $cmds {
+  send "$c\r"
+  expect {
+    -re $prompt {}
+    timeout { puts stderr "timeout waiting for: $c"; exit 1 }
+  }
+  set out [string map {"\r" ""} $expect_out(buffer)]
+  # drop the echoed command (first line) and the trailing prompt (last line)
+  set lines [split $out "\n"]
+  set lines [lrange $lines 1 end-1]
+  puts "### $node# $c"
+  puts [string trim [join $lines "\n"] "\n"]
+}
+send "exit\r"
+expect eof
