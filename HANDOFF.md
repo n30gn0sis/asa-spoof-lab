@@ -65,16 +65,27 @@ with rp_filter OFF so the spoof actually reaches asa-l (the device under test).
 
 ## Lab server (where containerlab runs)
 
-Target is an **Ubuntu 24.04 VM on a vSphere cluster**. Critical prerequisite:
-nested virtualization must be exposed to that VM, or the ASAv (a QEMU VM inside
-the container) never boots.
+An **Ubuntu 24.04 VM** on either Proxmox or vSphere. Critical prerequisite on
+both: nested virtualization must be exposed to that VM, or the ASAv (a QEMU VM
+inside the container) never boots. Size it 6-8 vCPU, 16 GB RAM, 60-100 GB disk.
+In the guest, `egrep -c '(vmx|svm)' /proc/cpuinfo` must be > 0 and `/dev/kvm`
+must exist. Install Docker, containerlab, `expect` and `sshpass`.
+
+### Proxmox (where the lab was built and verified)
+
+- Host: `cat /sys/module/kvm_intel/parameters/nested` (or `kvm_amd`) must be `Y`/`1`.
+- VM: CPU type `host` (this is what exposes VT-x/AMD-V to the guest), machine q35,
+  virtio disk and NIC. Built from the Ubuntu 24.04 cloud image with cloud-init.
+- The verified run used PVE 9.3, 8 vCPU, 16 GB RAM, 100 GB disk.
+
+### vSphere
 
 - vSphere: VM powered off -> Edit Settings -> CPU -> "Expose hardware assisted
   virtualization to the guest OS" (or advanced param `vhv.enable = TRUE`).
 - Verify in guest: `egrep -c '(vmx|svm)' /proc/cpuinfo` > 0 and `kvm-ok` passes.
 - EVC baseline on the cluster can strip VT-x even with vhv.enable set — check with
   the vSphere admin if `/proc/cpuinfo` still shows no vmx.
-- Give the VM 6-8 vCPU, 16 GB RAM with a memory reservation, 60 GB disk.
+- Give the VM a memory reservation for its 16 GB.
 - ASAv image must be built with the **srl-labs fork** of vrnetlab, not upstream.
 
 ## How to run the test
@@ -84,7 +95,7 @@ the container) never boots.
 1. `sudo containerlab deploy -t containerlab/asa-spoof.clab.yml` (ASAv ~5-7 min to healthy),
    then `containerlab/scripts/post-deploy.sh` (waits for healthy, clears the ASA 9.24
    forced first-login password change so scripted SSH works).
-2. Device tunnels (optional for the spoof test): on tun-l,
+2. `post-deploy.sh` also brings up device tunnels A and C from tun-l. To do it by hand:
    `swanctl --initiate --child a` and `swanctl --initiate --child c`.
 3. On tun-l, capture only the spoofed packets (legit tunnel traffic shares the source IP):
    `tcpdump -ni eth1 '(esp and ip[20:4]=0xdeadbeef) or (udp port 500 and udp[8:4]=0)'`.
@@ -113,7 +124,14 @@ the container) never boots.
 - ASA access: SSH as `admin` / `CiscoAsa1!` (vrnetlab default) via `scripts/asa.exp`;
   serial console is `telnet 127.0.0.1 5000` inside each ASA container.
 
-## Open TODOs (offered in chat, not yet built)
+## Static check (no lab needed)
+
+`python3 common/lint_asa.py containerlab/configs/asa-l.cfg` flags the misconfigs from
+the config text and predicts REACHES/DROP with tunnel D up and down. `--apply <snippet>`
+lints with snippets applied; `--matrix containerlab/misconfigs --compare <results.csv>`
+checks every pair against a lab run (40 of 40 agree with the verified run).
+
+## TODOs
 
 - [x] **Matrix driver script** - built: `containerlab/scripts/matrix.sh` (SSH-based,
       `--full` for all 40 combinations; results under `containerlab/results/`).
@@ -121,7 +139,8 @@ the container) never boots.
       the snippet over SSH/console to asa-l, fires the spoof from attacker,
       captures tun-l + `show asp drop`, rolls back, and logs PASS/FAIL vs the
       expected matrix. This is the main next piece.
-- [ ] **Batfish static check** — flag the same misconfigs straight from the
+- [x] **Static check** - built as a plain config linter, `common/lint_asa.py`
+      (decision: text checks only, no Batfish). Original note: flag the same misconfigs straight from the
       configs (no boot): outside ACL permitting the DMZ host, missing uRPF,
       missing Null0, stale host route. Lets you catch them without the lab.
 - [x] **Unlicensed-ASAv cipher fallback** (not needed: unlicensed 9.24(10)1 shows
@@ -129,7 +148,8 @@ the container) never boots.
       Original note: — demo-mode ASAv may lack AES-GCM-256.
       If `show version | include Encryption` is bare, add CBC/3DES fallback
       proposals for the device tunnels (the spoof test itself needs no tunnel up).
-- [ ] **PNETLab parity** — configs are copied under `pnetlab/`; if the driver
+- **PNETLab parity - not planned.** The driver stays containerlab-only (SSH to
+      `clab-*` container names). Original note: configs are copied under `pnetlab/`; if the driver
       script is console-based, generalize it so it works there too.
 
 ## Design decisions to preserve

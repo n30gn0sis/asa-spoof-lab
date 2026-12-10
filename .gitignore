@@ -12,3 +12,5 @@ clab-*/
 
 # matrix driver output
 containerlab/results/
+# CML reference images / node definitions (licensed images live here)
+images/

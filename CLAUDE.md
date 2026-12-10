@@ -25,11 +25,13 @@ two independent layers; `misconfigs/` isolates the failures that let it through.
 
 ## Running
 
-Lab server is an Ubuntu 24.04 VM on vSphere with nested virt exposed. See HANDOFF.md.
+Lab server is an Ubuntu 24.04 VM on Proxmox or vSphere with nested virt exposed. See HANDOFF.md.
 `sudo containerlab deploy -t containerlab/asa-spoof.clab.yml`, then `containerlab/scripts/post-deploy.sh`.
 Run ASA commands with `containerlab/scripts/asa.exp <node> "<cmd>" ...`.
 
 ## Next up
 
 The misconfig-matrix driver is `containerlab/scripts/matrix.sh` (apply pair -> fire
-spoof -> capture -> roll back -> log vs expected). Remaining items: HANDOFF.md "Open TODOs".
+spoof -> capture -> roll back -> log vs expected). `common/lint_asa.py` is the static
+check (no lab needed). Verified results: `docs/matrix-results-2026-12-09.md`.
+PNETLab parity for the driver is not planned. See HANDOFF.md "TODOs".

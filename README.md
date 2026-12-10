@@ -69,3 +69,15 @@ squarely on the Left ASA, which is the device under test).
 4. Read `show asp drop`, `show access-list`, `packet-tracer` on asa-l.
 5. Apply one group-1 + one group-2 misconfig, re-fire, record whether it reaches tun-l.
 6. Repeat with tunnel D shut (`interface Tunnel1` / `shutdown` on asa-l) to exercise the missing-Null0 case.
+
+## Automated (containerlab)
+
+- `containerlab/scripts/post-deploy.sh` - run once after deploy: waits for the ASAs,
+  enables scripted SSH, brings up the device tunnels.
+- `containerlab/scripts/matrix.sh [--full]` - runs the loop above for every misconfig
+  pair with tunnel D up and down, and logs REACHES/DROP against the expected matrix.
+- `python3 common/lint_asa.py containerlab/configs/asa-l.cfg` - static check that flags
+  the same misconfigs from the config text, no lab needed.
+
+Verified results (ASAv 9.24(10)1, 40 of 40 cases as expected):
+[docs/matrix-results-2026-12-09.md](docs/matrix-results-2026-12-09.md).
