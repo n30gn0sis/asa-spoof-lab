@@ -244,3 +244,4 @@ See `README.md` for the full tree. Key entry points:
 - `common/spoof_test.py`             — the attack
 - `common/verify-on-asa-l.txt`       — the asa-l checks
 - `docs/lab-overview.html`           — one-page visual report of the verified routed lab
+- `docs/diagrams/*.drawio`          — editable diagrams: routed (measured) and transparent (predicted)
