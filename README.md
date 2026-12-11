@@ -58,10 +58,9 @@ squarely on the Left ASA, which is the device under test).
 ## Folders
 
 - `containerlab/` – clab topology, ASA startup-configs, device configs, misconfig snippets
-- `pnetlab/`       – same configs, plus EVE-NG/PNETLab import notes
-- `common/`        – strongSwan configs and the scapy spoof test, shared by both
+- `common/`        – strongSwan configs and the scapy spoof test, plus the static linter
 
-## Test loop (either tool)
+## Test loop
 
 1. Boot, load baseline configs, confirm the spoof is dropped.
 2. `tcpdump -ni eth1 'udp port 500 or esp'` on tun-l.

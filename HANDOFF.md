@@ -44,7 +44,7 @@ A packet gets through only if ONE group-1 failure AND ONE group-2 failure are
 both present. The `misconfigs/` folder isolates each one; `misconfigs/README.md`
 holds the full pair matrix.
 
-## Addressing (all placeholders, kept consistent across both labs)
+## Addressing (all placeholders, kept consistent across the lab)
 
 | Node    | Interface      | Address          |
 |---------|----------------|------------------|
@@ -181,7 +181,31 @@ Known gaps, found by reading it against the verified routed lab (none tested yet
 - `bootstrap-ssh.cfg` sets admin/admin; the vrnetlab image already has SSH as
   `admin` / `CiscoAsa1!` and `scripts/asa.exp` uses that.
 
+## Scenario diagrams and misconfiguration summaries - `docs/scenarios/`
+
+For network/security peers reviewing the design. Covers the 40 verified routed rows
+only; the transparent variant is deliberately left out until it has a recorded run.
+
+- `tools/gen_scenarios.py` parses the latest `docs/matrix-results-*.md` and writes
+  `scenarios.html` (self-contained), `scenarios.md`, `rows.md`, `rows.drawio` (one page
+  per row) and `svg/row-NN.svg`. All of these are generated: do not hand-edit.
+- The 40 rows collapse to 10 network states (outside filter open? / what uRPF does with
+  the forged source / tunnel D). `grouped/state-NN.drawio` + `.svg` are generated once,
+  then HAND-OWNED: edit in draw.io, export SVG over the file of the same name, re-run
+  the generator so the HTML picks it up. `--regen-grouped` discards hand edits.
+- The generator models asa-l as two checks in order (uRPF, then the outside filter) and
+  aborts if any measured row disagrees with that model, rather than drawing it.
+- `tools/scenario_notes.toml` holds the judgement part of each summary (how it gets into
+  production, detection commands, remediation). It is marked DRAFT - pending review and
+  has NOT been tested on the lab; everything else in a summary comes from the repo.
+- `tools/gen_scenarios.py --check` exits 1 if generated output is stale or if the rows a
+  hand-owned diagram cites changed (`grouped/manifest.tsv`). Run it after every matrix run.
+
 ## TODOs
+
+- [ ] **Review the scenario analysis prose** - `tools/scenario_notes.toml`, all seven
+      entries, then change their `status`. Open `docs/scenarios/*.drawio` in draw.io once
+      to confirm they render as the SVGs do (not checked: no draw.io in the build session).
 
 - [ ] **Transparent tests** - bring `transparent/` up on the lab server, settle the
       baseline question above, then run and record its matrix. Decide whether the
@@ -201,9 +225,8 @@ Known gaps, found by reading it against the verified routed lab (none tested yet
       Original note: — demo-mode ASAv may lack AES-GCM-256.
       If `show version | include Encryption` is bare, add CBC/3DES fallback
       proposals for the device tunnels (the spoof test itself needs no tunnel up).
-- **PNETLab parity - not planned.** The driver stays containerlab-only (SSH to
-      `clab-*` container names). Original note: configs are copied under `pnetlab/`; if the driver
-      script is console-based, generalize it so it works there too.
+- **PNETLab build - removed (2026-12-11).** The `pnetlab/` copies and import notes
+      were deleted; the lab is containerlab-only. They remain in git history.
 
 ## Design decisions to preserve
 
@@ -211,7 +234,6 @@ Known gaps, found by reading it against the verified routed lab (none tested yet
   design in the chat used **certificate auth** (CNSA, group 20, AES-GCM-256).
   Don't "fix" the PSK to certs unless asked — it's a deliberate lab simplification.
 - No NAT anywhere on the device paths; the devices sit on routed public DMZs.
-- Keep addressing and object names identical across containerlab and pnetlab.
 
 ## File map
 
