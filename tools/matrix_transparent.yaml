@@ -1,0 +1,28 @@
+# Transparent-mode expected matrix (mirrors transparent/README.md).
+# The routing-based anti-spoof layer is gone, so most filtering failures are
+# single-failure. The ARP-inspection case only bites from a same-segment host.
+snippet_dir: transparent/misconfigs
+cases:
+  - name: baseline (no misconfig)
+    apply: []
+    expect: drop
+  - name: t1 broad ACL
+    apply: [t1-broad-acl.cfg]
+    expect: reach
+  - name: t3 blanket mcast/bcast
+    apply: [t3-blanket-mcast.cfg]
+    expect: reach
+  - name: t7 missing ACL
+    apply: [t7-missing-acl.cfg]
+    expect: reach
+  - name: t6 same bridge-group
+    apply: [t6-same-bridgegroup.cfg]
+    expect: reach
+  - name: t4 arp-inspection off (external attacker)
+    apply: [t4-arp-inspection-off.cfg]
+    attacker: attacker
+    expect: drop
+  - name: t4 arp-inspection off (same-segment attacker)
+    apply: [t4-arp-inspection-off.cfg]
+    attacker: seg-attacker
+    expect: reach

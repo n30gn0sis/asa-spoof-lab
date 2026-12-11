@@ -131,8 +131,61 @@ the config text and predicts REACHES/DROP with tunnel D up and down. `--apply <s
 lints with snippets applied; `--matrix containerlab/misconfigs --compare <results.csv>`
 checks every pair against a lab run (40 of 40 agree with the verified run).
 
+## Transparent (Layer 2) variant — `transparent/` (DRAFT, no recorded run)
+
+Scaffolded in the design chat, added to the repo after the routed lab was
+verified. The Left ASA runs in transparent mode as a bump-in-the-wire on the
+black (ciphertext) side of the Left encryptor (TACLANE stand-in). The encryptor
+keeps 203.0.113.2 and is its OWN IPsec endpoint; the ASA only bridges + filters
+(no VTI — VTI is routed-mode only).
+
+Key point: transparent mode loses the routing-based anti-spoof layer, so defense
+is ACL + ARP inspection + EtherType discipline, and most filtering failures are
+**single-failure** (one loose rule lets traffic in). Expecting the routed
+two-layer protection after switching to transparent IS the misconfiguration.
+
+Files: `transparent/configs/asa-l-tp.cfg`, `transparent/misconfigs/t1..t7`,
+`transparent/transparent-asa-spoof.clab.yml`, `transparent/README.md` (matrix +
+the two attacker positions: external vs same-segment for the ARP-inspection test).
+
+Known gaps, found by reading it against the verified routed lab (none tested yet):
+
+- Topology names `vrnetlab/vr-asav:9.23.1` and plain `wbitt/network-multitool`;
+  the lab server has `vrnetlab/cisco_asav:9-24-10-1` and `asa-spoof/tools:latest`.
+  The tp boot scripts try to install strongSwan/scapy at boot, which failed in the
+  routed bring-up (hence the baked image).
+- `asa-l-tp.cfg` has no `terminal width 511` line 1 and is not pure ASCII; so are
+  the `t*.cfg` snippets. Both hung the vrnetlab config push in the routed lab.
+- The baseline ACL permits `R1-DEV -> TUN-L` IKE/ESP on outside, which is exactly
+  what the external spoof looks like, and 198.51.100.20 is not on the bridged
+  segment, so ARP inspection never sees it. The README's "baseline = spoof
+  BLOCKED" is therefore expected to be FALSE for the external attacker. Test this
+  first; it may change the whole expected matrix.
+- Static ARP entries use made-up MACs (0050.56aa.0002 / .0020) that the containers
+  will not have; with ARP inspection on, tun-l's own ARP would be dropped.
+- `t1` and `t3` have no machine-readable rollback; `t2`/`t5`/`t6` are not in
+  `tools/matrix_transparent.yaml`; the `seg-attacker` node is only a comment.
+
+## Second matrix driver — `tools/` (DRAFT, no recorded run)
+
+`tools/run_matrix.py` (netmiko + docker exec) with `matrix_routed.yaml` and
+`matrix_transparent.yaml`, from the same chat scaffold. It overlaps the verified
+`containerlab/scripts/matrix.sh` and is NOT the routed driver of record. Known gaps:
+
+- `matrix_routed.yaml` expects leftover-passthru + leftover-hostroute to REACH with
+  D up; the lab measured DROP (case 7), REACHES only with D down (case 27).
+- Capture filter `udp port 500 or esp` also matches real device-tunnel traffic;
+  `matrix.sh` matches only the spoof's own packets.
+- "Tunnel D down" is `no crypto ikev2 enable outside`, which drops tunnel B too.
+- Rollback is read only from lines after `! rollback:`, so `t1`/`t3` are never undone.
+- `bootstrap-ssh.cfg` sets admin/admin; the vrnetlab image already has SSH as
+  `admin` / `CiscoAsa1!` and `scripts/asa.exp` uses that.
+
 ## TODOs
 
+- [ ] **Transparent tests** - bring `transparent/` up on the lab server, settle the
+      baseline question above, then run and record its matrix. Decide whether the
+      driver is `tools/run_matrix.py` (fixed) or a transparent mode for `matrix.sh`.
 - [x] **Matrix driver script** - built: `containerlab/scripts/matrix.sh` (SSH-based,
       `--full` for all 40 combinations; results under `containerlab/results/`).
       Original note: — a bash runner that, per misconfig pair: applies
@@ -168,3 +221,4 @@ See `README.md` for the full tree. Key entry points:
 - `containerlab/misconfigs/`         — the 7 snippets + pair matrix
 - `common/spoof_test.py`             — the attack
 - `common/verify-on-asa-l.txt`       — the asa-l checks
+- `docs/lab-overview.html`           — one-page visual report of the verified routed lab

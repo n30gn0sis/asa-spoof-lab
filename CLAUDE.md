@@ -15,6 +15,11 @@ two independent layers; `misconfigs/` isolates the failures that let it through.
 - `containerlab/` — topology, ASA startup-configs, Linux boot scripts, misconfig snippets
 - `pnetlab/`      — identical ASA configs + EVE-NG/PNETLab import notes
 - `common/`       — strongSwan device configs, scapy spoof test, asa-l verify cheat-sheet
+- `transparent/`  — DRAFT Layer 2 variant (ASA as bump-in-the-wire); no recorded run
+- `tools/`        — DRAFT second matrix driver (`run_matrix.py`); not the driver of record
+
+Everything under `transparent/` and `tools/` is unverified. See HANDOFF.md for the
+known gaps before trusting or running either.
 
 ## Conventions
 

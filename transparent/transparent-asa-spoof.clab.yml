@@ -1,0 +1,65 @@
+# containerlab — transparent-mode variant
+# Left ASA bridges the black-side segment in front of the Left encryptor.
+# The encryptor is its own IPsec endpoint; the ASA only bridges + filters.
+#
+#   wan-core --- asa-l-tp(outside) [[ bridge ]] (inside) --- tun-l (encryptor)
+#      |                                                       (203.0.113.2)
+#      +-- tun-r1 (remote peer 198.51.100.20)
+#      +-- attacker (external)
+#      +-- seg-attacker  (OPTIONAL: place directly on the bridged segment to
+#                         test t4 / ARP inspection — see note at bottom)
+name: transparent-asa-spoof
+
+topology:
+  kinds:
+    cisco_asav:
+      image: vrnetlab/vr-asav:9.23.1
+    linux:
+      image: wbitt/network-multitool:latest
+
+  nodes:
+    asa-l-tp:
+      kind: cisco_asav
+      startup-config: configs/asa-l-tp.cfg
+
+    wan:
+      kind: linux
+      binds:
+        - devices/wan-tp-boot.sh:/wan-boot.sh:ro
+      exec: [bash /wan-boot.sh]
+
+    tun-l:
+      kind: linux
+      binds:
+        - ../common/tun-l.ipsec.conf:/etc/swanctl/conf.d/lab.conf:ro
+        - devices/tun-l-tp-boot.sh:/boot.sh:ro
+      exec: [bash /boot.sh]
+
+    tun-r1:
+      kind: linux
+      binds:
+        - ../common/tun-r1.ipsec.conf:/etc/swanctl/conf.d/lab.conf:ro
+        - devices/tun-r1-tp-boot.sh:/boot.sh:ro
+      exec: [bash /boot.sh]
+
+    attacker:
+      kind: linux
+      binds:
+        - ../common/spoof_test.py:/spoof_test.py:ro
+        - devices/attacker-tp-boot.sh:/boot.sh:ro
+      exec: [bash /boot.sh]
+
+  links:
+    # bridged black-side segment 203.0.113.0/29 (wan-core <-> ASA <-> encryptor)
+    - endpoints: ["asa-l-tp:eth1", "wan:eth1"]     # Gig0/0 outside  (to WAN core on the segment)
+    - endpoints: ["asa-l-tp:eth2", "tun-l:eth1"]   # Gig0/1 inside   (to encryptor CT)
+    # rest of the WAN
+    - endpoints: ["wan:eth2", "tun-r1:eth1"]       # remote peer
+    - endpoints: ["wan:eth3", "attacker:eth1"]     # external attacker
+
+# ---- OPTIONAL same-segment attacker (for t4 / ARP-inspection tests) ---------
+# Add a node + link, and give it 203.0.113.5/29 in its boot script:
+#   seg-attacker: { kind: linux, exec: ["bash -c 'ip addr add 203.0.113.5/29 dev eth1'"] }
+#   links: - endpoints: ["seg-attacker:eth1", "wan:eth4"]   # same bridged segment
+# With ARP inspection ON (baseline) its spoofed ARP is dropped; with t4 applied
+# it can claim 198.51.100.20's IP+MAC and slip past the source-based ACL.
