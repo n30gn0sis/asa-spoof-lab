@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASA spoof lab: scenarios and misconfigurations</title>
+<style>
+:root{--paper:#f3f5f7;--panel:#fff;--ink:#16212e;--muted:#5a6878;--rule:#cfd6de;--node:#e8edf2;
+--leak:#b3261e;--leak-bg:#f9dcd9;--ok:#1c6b3a;--ok-bg:#d9efe0;--tunnel:#0d7a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "IBM Plex Sans","Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:32px 20px 64px}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;font-weight:600;margin:0}
+h1{font-size:2.1rem} h2{font-size:1.5rem;margin:44px 0 12px} h3{font-size:1.1rem;margin:22px 0 6px}
+.meta{font:.8rem "IBM Plex Mono",Consolas,monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.lede{font-size:1.1rem;max-width:70ch}
+.banner{background:#fff4d6;border:1px solid #d9b44a;border-radius:6px;padding:10px 14px;margin:16px 0}
+figure{margin:0 0 8px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px;overflow-x:auto}
+figure svg{display:block;width:100%;min-width:860px;height:auto}
+figcaption{font-size:.9rem;color:var(--muted);margin-top:8px}
+code,pre{font-family:"IBM Plex Mono",Consolas,"Courier New",monospace;font-size:.88em}
+pre{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;overflow-x:auto;margin:6px 0}
+table{border-collapse:collapse;background:var(--panel);margin:6px 0}
+th,td{border:1px solid var(--rule);padding:6px 10px;text-align:left;font-size:.92rem}
+th{background:var(--node)}
+.reach{background:var(--leak-bg);color:var(--leak);font-weight:600}
+.drop{background:var(--ok-bg);color:var(--ok)}
+.measured,.analysis{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:4px 18px 16px;margin:12px 0}
+.measured{border-left:5px solid var(--tunnel)}
+.analysis{border-left:5px solid #d9b44a}
+.tag{font:.75rem "IBM Plex Mono",Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+ul{margin:6px 0;padding-left:22px} li{margin:4px 0}
+</style></head><body><main>
+<div class="meta">Generated from matrix-results-2026-12-09.md · run of 2026-12-09 23:53 UTC</div>
+<h1>ASA spoof lab: scenarios and misconfigurations</h1>
+<p class="lede">One test, repeated under different states of the Left ASA: an external attacker on the WAN sends packets with the forged source 198.51.100.20 (the Right-1 encryptor, <code>tun-r1</code>) to the Left encryptor <code>tun-l</code> at 203.0.113.2. Each diagram shows where the packet stopped, or that it arrived, and the evidence measured on the lab. For the lab itself see <a href="../lab-overview.html">the lab overview</a>.</p>
+<div class="banner"><b>Pilot.</b> This page holds a subset (rows 1, 6 of 40; summaries g2-no-urpf of 7) to agree the look and depth before the full set is generated.</div>
+<h2>How to read a scenario diagram</h2><ul><li>The thick arrow is the forged packet. It ends at the check that dropped it, or runs on to <code>tun-l</code> and turns red.</li><li>Inside <code>asa-l</code> the two checks are drawn in the order the packet meets them: reverse-path (uRPF) first, then the outside filter. Green holds, red is defeated.</li><li>The uRPF check depends on which route owns the forged source, so that route is shown in the check and in the evidence box.</li><li>The evidence box is copied from the matrix run: capture counts on <code>tun-l</code>, the <code>show asp drop</code> counter, and the route.</li></ul>
+<h2>Scenario diagrams</h2>
+<h3 id="row-01">Row 01: G1 none + G2 none, tunnel D up</h3><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 790" role="img" aria-label="Row 01: G1 none + G2 none, tunnel D up" font-family="Helvetica,Arial,sans-serif">
+<rect width="1300" height="790" fill="#ffffff"/>
+<rect x="250" y="230" width="300" height="150" rx="6" fill="#ffffff" stroke="#16212e" stroke-width="2"/>
+<text x="400" y="250" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">asa-l: Left ASA (device under test)</text>
+<text x="400" y="266" font-size="12" fill="#16212e" text-anchor="middle">dmz 203.0.113.1  |  outside 100.64.1.1</text>
+<rect x="30" y="610" width="800" height="160" rx="6" fill="#ffffff" stroke="#cfd6de" stroke-width="1"/>
+<text x="42" y="643.5" font-size="13" fill="#16212e" text-anchor="start" font-weight="700">Measured: matrix row 1, run of 2026-12-09 23:53 UTC</text>
+<text x="42" y="660.5" font-size="13" fill="#16212e" text-anchor="start">Active misconfigs on asa-l: G1 none + G2 none</text>
+<text x="42" y="677.5" font-size="13" fill="#16212e" text-anchor="start">Tunnel D: up</text>
+<text x="42" y="694.5" font-size="13" fill="#16212e" text-anchor="start">Captured on tun-l eth1:  udp 0 / esp 0</text>
+<text x="42" y="711.5" font-size="13" fill="#16212e" text-anchor="start">asa-l &#x27;show asp drop&#x27;:  rpf-violated=2</text>
+<text x="42" y="728.5" font-size="13" fill="#16212e" text-anchor="start">asa-l route to 198.51.100.20:  169.254.11.2, via vti-r1</text>
+<text x="42" y="745.5" font-size="13" fill="#16212e" text-anchor="start">Expected DROP, actual DROP: PASS</text>
+<rect x="860" y="610" width="410" height="160" rx="6" fill="#ffffff" stroke="#cfd6de" stroke-width="1"/>
+<text x="872" y="630" font-size="12" fill="#16212e" text-anchor="start" font-weight="700">Legend</text>
+<polyline points="190,290.6 250,290" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polyline points="550,282.5 660,282.7" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polyline points="810,287 900,186" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polyline points="810,323 900,436" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polyline points="705,470 705,341" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polyline points="1050,193.2 1110,193.2" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polyline points="1050,436 1110,436" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polygon points="400,230 394.5,219 405.5,219" fill="#0d7a80"/>
+<polyline points="975,150 975,100 400,100 400,219" fill="none" stroke="#0d7a80" stroke-width="3" stroke-dasharray="9 6"/>
+<polyline points="400,380 400,580 975,580 975,472" fill="none" stroke="#0d7a80" stroke-width="2" stroke-dasharray="9 6"/>
+<polygon points="1050,168 1059,163.5 1059,172.5" fill="#0d7a80"/>
+<polyline points="1110,168 1059,168" fill="none" stroke="#0d7a80" stroke-width="2"/>
+<polygon points="158,269 166,262.9 167.7,271.7" fill="#0d7a80"/>
+<polyline points="250,251 166.8,267.3" fill="none" stroke="#0d7a80" stroke-width="2"/>
+<polyline points="876,678 936,678" fill="none" stroke="#0d7a80" stroke-width="3" stroke-dasharray="9 6"/>
+<polyline points="876,702 936,702" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<text x="30" y="36" font-size="18" fill="#16212e" text-anchor="start" font-weight="700">Row 01: G1 none + G2 none, tunnel D up: spoof DROPPED at asa-l (rpf-violated)</text>
+<rect x="30" y="269" width="160" height="72" rx="6" fill="#e8edf2" stroke="#5a6878" stroke-width="1"/>
+<text x="110" y="285" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">tun-l</text>
+<text x="110" y="301" font-size="12" fill="#16212e" text-anchor="middle">Left encryptor (target)</text>
+<text x="110" y="317" font-size="12" fill="#16212e" text-anchor="middle">203.0.113.2</text>
+<text x="110" y="333" font-size="12" fill="#16212e" text-anchor="middle">capture: udp 0 / esp 0</text>
+<rect x="660" y="269" width="150" height="72" rx="6" fill="#e8edf2" stroke="#5a6878" stroke-width="1"/>
+<text x="735" y="293" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">wan</text>
+<text x="735" y="309" font-size="12" fill="#16212e" text-anchor="middle">WAN core router</text>
+<text x="735" y="325" font-size="12" fill="#16212e" text-anchor="middle">100.64.x.2, rp_filter off</text>
+<rect x="660" y="470" width="150" height="72" rx="6" fill="#fbe9d0" stroke="#b45f06" stroke-width="2"/>
+<text x="735" y="494" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">attacker</text>
+<text x="735" y="510" font-size="12" fill="#16212e" text-anchor="middle">100.64.9.2</text>
+<text x="735" y="526" font-size="12" fill="#16212e" text-anchor="middle">external, on the WAN</text>
+<rect x="900" y="150" width="150" height="72" rx="6" fill="#e8edf2" stroke="#5a6878" stroke-width="1"/>
+<text x="975" y="174" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">asa-r1</text>
+<text x="975" y="190" font-size="12" fill="#16212e" text-anchor="middle">Right-1 ASA</text>
+<text x="975" y="206" font-size="12" fill="#16212e" text-anchor="middle">outside 100.64.2.1</text>
+<rect x="1110" y="150" width="160" height="72" rx="6" fill="#e8edf2" stroke="#5a6878" stroke-width="1"/>
+<text x="1190" y="166" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">tun-r1</text>
+<text x="1190" y="182" font-size="12" fill="#16212e" text-anchor="middle">Right-1 encryptor</text>
+<text x="1190" y="198" font-size="12" fill="#16212e" text-anchor="middle">198.51.100.20</text>
+<text x="1190" y="214" font-size="12" fill="#16212e" text-anchor="middle">the address being forged</text>
+<rect x="900" y="400" width="150" height="72" rx="6" fill="#e8edf2" stroke="#5a6878" stroke-width="1"/>
+<text x="975" y="424" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">asa-r2</text>
+<text x="975" y="440" font-size="12" fill="#16212e" text-anchor="middle">Right-2 ASA</text>
+<text x="975" y="456" font-size="12" fill="#16212e" text-anchor="middle">outside 100.64.3.1</text>
+<rect x="1110" y="400" width="160" height="72" rx="6" fill="#e8edf2" stroke="#5a6878" stroke-width="1"/>
+<text x="1190" y="424" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">tun-r2</text>
+<text x="1190" y="440" font-size="12" fill="#16212e" text-anchor="middle">Right-2 device</text>
+<text x="1190" y="456" font-size="12" fill="#16212e" text-anchor="middle">10.3.1.10</text>
+<rect x="260" y="274" width="132" height="92" rx="6" fill="#d9efe0" stroke="#1c6b3a" stroke-width="1.2"/>
+<text x="326" y="301" font-size="11" fill="#1c6b3a" text-anchor="middle" font-weight="700">2. outside filter</text>
+<text x="326" y="316" font-size="11" fill="#1c6b3a" text-anchor="middle">no permit to tun-l</text>
+<text x="326" y="331" font-size="11" fill="#1c6b3a" text-anchor="middle">(implicit deny)</text>
+<text x="326" y="346" font-size="11" fill="#1c6b3a" text-anchor="middle">holds (not reached)</text>
+<rect x="408" y="274" width="132" height="92" rx="6" fill="#d9efe0" stroke="#1c6b3a" stroke-width="3"/>
+<text x="474" y="301" font-size="11" fill="#1c6b3a" text-anchor="middle" font-weight="700">1. uRPF on outside</text>
+<text x="474" y="316" font-size="11" fill="#1c6b3a" text-anchor="middle">source routes via</text>
+<text x="474" y="331" font-size="11" fill="#1c6b3a" text-anchor="middle">vti-r1, not outside</text>
+<text x="474" y="346" font-size="11" fill="#1c6b3a" text-anchor="middle">DROP rpf-violated=2</text>
+<text x="412" y="88" font-size="12" fill="#0d7a80" text-anchor="start" font-weight="700">Tunnel D: asa-l &lt;-&gt; asa-r1, IKEv2 VTI (vti-r1): UP</text>
+<text x="412" y="570" font-size="12" fill="#0d7a80" text-anchor="start">Tunnel B: asa-l &lt;-&gt; asa-r2 (vti-r2)</text>
+<text x="412" y="121" font-size="11" fill="#0d7a80" text-anchor="start">Legitimate path (teal arrows): tun-r1 -&gt; asa-r1 -&gt; tunnel D -&gt;</text>
+<text x="412" y="136" font-size="11" fill="#0d7a80" text-anchor="start">arrives on vti-r1, permitted by ACL VTI-R1-IN -&gt; tun-l</text>
+<text x="452" y="491" font-size="11" fill="#b45f06" text-anchor="start" font-weight="700">Forged packets (UDP/500 and ESP)</text>
+<text x="452" y="506" font-size="11" fill="#b45f06" text-anchor="start">src 198.51.100.20 (forged)</text>
+<text x="452" y="521" font-size="11" fill="#b45f06" text-anchor="start">dst 203.0.113.2</text>
+<text x="948" y="657" font-size="11" fill="#16212e" text-anchor="start">forged packet (red when it gets through)</text>
+<text x="948" y="681" font-size="11" fill="#16212e" text-anchor="start">ASA-to-ASA IPsec tunnel</text>
+<text x="948" y="705" font-size="11" fill="#16212e" text-anchor="start">physical link</text>
+<rect x="876" y="718" width="60" height="18" rx="6" fill="#d9efe0" stroke="#1c6b3a" stroke-width="1"/>
+<text x="948" y="731" font-size="11" fill="#16212e" text-anchor="start">check holds</text>
+<rect x="876" y="742" width="60" height="18" rx="6" fill="#f9dcd9" stroke="#b3261e" stroke-width="1"/>
+<text x="948" y="755" font-size="11" fill="#16212e" text-anchor="start">check defeated / spoof delivered</text>
+<polygon points="750,341 756,353 744,353" fill="#b45f06"/>
+<polyline points="750,470 750,353" fill="none" stroke="#b45f06" stroke-width="3.5"/>
+<polygon points="540,320 552,314 552,326" fill="#b45f06"/>
+<polyline points="660,320.1 552,320" fill="none" stroke="#b45f06" stroke-width="3.5"/>
+<polygon points="936,654 924,660 924,648" fill="#b45f06"/>
+<polyline points="876,654 924,654" fill="none" stroke="#b45f06" stroke-width="3.5"/>
+</svg>
+<figcaption>Editable source: page "Row 01: G1 none + G2 none, tunnel D up" in <a href="rows.drawio">rows.drawio</a>. Image: <a href="svg/row-01.svg">svg/row-01.svg</a>.</figcaption></figure>
+<h3 id="row-06">Row 06: G1 leftover-passthru + G2 no-urpf, tunnel D up</h3><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 790" role="img" aria-label="Row 06: G1 leftover-passthru + G2 no-urpf, tunnel D up" font-family="Helvetica,Arial,sans-serif">
+<rect width="1300" height="790" fill="#ffffff"/>
+<rect x="250" y="230" width="300" height="150" rx="6" fill="#ffffff" stroke="#16212e" stroke-width="2"/>
+<text x="400" y="250" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">asa-l: Left ASA (device under test)</text>
+<text x="400" y="266" font-size="12" fill="#16212e" text-anchor="middle">dmz 203.0.113.1  |  outside 100.64.1.1</text>
+<rect x="30" y="610" width="800" height="160" rx="6" fill="#ffffff" stroke="#cfd6de" stroke-width="1"/>
+<text x="42" y="643.5" font-size="13" fill="#16212e" text-anchor="start" font-weight="700">Measured: matrix row 6, run of 2026-12-09 23:53 UTC</text>
+<text x="42" y="660.5" font-size="13" fill="#16212e" text-anchor="start">Active misconfigs on asa-l: G1 leftover-passthru + G2 no-urpf</text>
+<text x="42" y="677.5" font-size="13" fill="#16212e" text-anchor="start">Tunnel D: up</text>
+<text x="42" y="694.5" font-size="13" fill="#16212e" text-anchor="start">Captured on tun-l eth1:  udp 1 / esp 1</text>
+<text x="42" y="711.5" font-size="13" fill="#16212e" text-anchor="start">asa-l &#x27;show asp drop&#x27;:  no rpf/acl drop recorded</text>
+<text x="42" y="728.5" font-size="13" fill="#16212e" text-anchor="start">asa-l route to 198.51.100.20:  169.254.11.2, via vti-r1</text>
+<text x="42" y="745.5" font-size="13" fill="#16212e" text-anchor="start">Expected REACHES, actual REACHES: PASS</text>
+<rect x="860" y="610" width="410" height="160" rx="6" fill="#ffffff" stroke="#cfd6de" stroke-width="1"/>
+<text x="872" y="630" font-size="12" fill="#16212e" text-anchor="start" font-weight="700">Legend</text>
+<polyline points="190,290.6 250,290" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polyline points="550,282.5 660,282.7" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polyline points="810,287 900,186" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polyline points="810,323 900,436" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polyline points="705,470 705,341" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polyline points="1050,193.2 1110,193.2" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polyline points="1050,436 1110,436" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polyline points="975,150 975,100 400,100 400,230" fill="none" stroke="#0d7a80" stroke-width="3" stroke-dasharray="9 6"/>
+<polyline points="400,380 400,580 975,580 975,472" fill="none" stroke="#0d7a80" stroke-width="2" stroke-dasharray="9 6"/>
+<polyline points="876,678 936,678" fill="none" stroke="#0d7a80" stroke-width="3" stroke-dasharray="9 6"/>
+<polyline points="876,702 936,702" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<text x="30" y="36" font-size="18" fill="#16212e" text-anchor="start" font-weight="700">Row 06: G1 leftover-passthru + G2 no-urpf, tunnel D up: spoof REACHES tun-l</text>
+<rect x="30" y="269" width="160" height="72" rx="6" fill="#f9dcd9" stroke="#b3261e" stroke-width="2.5"/>
+<text x="110" y="285" font-size="12" fill="#b3261e" text-anchor="middle" font-weight="700">tun-l (target)</text>
+<text x="110" y="301" font-size="12" fill="#b3261e" text-anchor="middle">203.0.113.2</text>
+<text x="110" y="317" font-size="12" fill="#b3261e" text-anchor="middle">SPOOF RECEIVED</text>
+<text x="110" y="333" font-size="12" fill="#b3261e" text-anchor="middle">udp 1 / esp 1</text>
+<rect x="660" y="269" width="150" height="72" rx="6" fill="#e8edf2" stroke="#5a6878" stroke-width="1"/>
+<text x="735" y="293" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">wan</text>
+<text x="735" y="309" font-size="12" fill="#16212e" text-anchor="middle">WAN core router</text>
+<text x="735" y="325" font-size="12" fill="#16212e" text-anchor="middle">100.64.x.2, rp_filter off</text>
+<rect x="660" y="470" width="150" height="72" rx="6" fill="#fbe9d0" stroke="#b45f06" stroke-width="2"/>
+<text x="735" y="494" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">attacker</text>
+<text x="735" y="510" font-size="12" fill="#16212e" text-anchor="middle">100.64.9.2</text>
+<text x="735" y="526" font-size="12" fill="#16212e" text-anchor="middle">external, on the WAN</text>
+<rect x="900" y="150" width="150" height="72" rx="6" fill="#e8edf2" stroke="#5a6878" stroke-width="1"/>
+<text x="975" y="174" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">asa-r1</text>
+<text x="975" y="190" font-size="12" fill="#16212e" text-anchor="middle">Right-1 ASA</text>
+<text x="975" y="206" font-size="12" fill="#16212e" text-anchor="middle">outside 100.64.2.1</text>
+<rect x="1110" y="150" width="160" height="72" rx="6" fill="#e8edf2" stroke="#5a6878" stroke-width="1"/>
+<text x="1190" y="166" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">tun-r1</text>
+<text x="1190" y="182" font-size="12" fill="#16212e" text-anchor="middle">Right-1 encryptor</text>
+<text x="1190" y="198" font-size="12" fill="#16212e" text-anchor="middle">198.51.100.20</text>
+<text x="1190" y="214" font-size="12" fill="#16212e" text-anchor="middle">the address being forged</text>
+<rect x="900" y="400" width="150" height="72" rx="6" fill="#e8edf2" stroke="#5a6878" stroke-width="1"/>
+<text x="975" y="424" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">asa-r2</text>
+<text x="975" y="440" font-size="12" fill="#16212e" text-anchor="middle">Right-2 ASA</text>
+<text x="975" y="456" font-size="12" fill="#16212e" text-anchor="middle">outside 100.64.3.1</text>
+<rect x="1110" y="400" width="160" height="72" rx="6" fill="#e8edf2" stroke="#5a6878" stroke-width="1"/>
+<text x="1190" y="424" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">tun-r2</text>
+<text x="1190" y="440" font-size="12" fill="#16212e" text-anchor="middle">Right-2 device</text>
+<text x="1190" y="456" font-size="12" fill="#16212e" text-anchor="middle">10.3.1.10</text>
+<rect x="260" y="274" width="132" height="92" rx="6" fill="#f9dcd9" stroke="#b3261e" stroke-width="1.2"/>
+<text x="326" y="301" font-size="11" fill="#b3261e" text-anchor="middle" font-weight="700">2. outside filter</text>
+<text x="326" y="316" font-size="11" fill="#b3261e" text-anchor="middle">opened by</text>
+<text x="326" y="331" font-size="11" fill="#b3261e" text-anchor="middle">g1 leftover-passthru</text>
+<text x="326" y="346" font-size="11" fill="#b3261e" text-anchor="middle">PASSES</text>
+<rect x="408" y="274" width="132" height="92" rx="6" fill="#f9dcd9" stroke="#b3261e" stroke-width="1.2"/>
+<text x="474" y="301" font-size="11" fill="#b3261e" text-anchor="middle" font-weight="700">1. uRPF on outside</text>
+<text x="474" y="316" font-size="11" fill="#b3261e" text-anchor="middle">removed by</text>
+<text x="474" y="331" font-size="11" fill="#b3261e" text-anchor="middle">g2 no-urpf</text>
+<text x="474" y="346" font-size="11" fill="#b3261e" text-anchor="middle">NOT CHECKED</text>
+<text x="412" y="88" font-size="12" fill="#0d7a80" text-anchor="start" font-weight="700">Tunnel D: asa-l &lt;-&gt; asa-r1, IKEv2 VTI (vti-r1): UP</text>
+<text x="412" y="570" font-size="12" fill="#0d7a80" text-anchor="start">Tunnel B: asa-l &lt;-&gt; asa-r2 (vti-r2)</text>
+<text x="452" y="491" font-size="11" fill="#b3261e" text-anchor="start" font-weight="700">Forged packets (UDP/500 and ESP)</text>
+<text x="452" y="506" font-size="11" fill="#b3261e" text-anchor="start">src 198.51.100.20 (forged)</text>
+<text x="452" y="521" font-size="11" fill="#b3261e" text-anchor="start">dst 203.0.113.2</text>
+<text x="948" y="657" font-size="11" fill="#16212e" text-anchor="start">forged packet (red when it gets through)</text>
+<text x="948" y="681" font-size="11" fill="#16212e" text-anchor="start">ASA-to-ASA IPsec tunnel</text>
+<text x="948" y="705" font-size="11" fill="#16212e" text-anchor="start">physical link</text>
+<rect x="876" y="718" width="60" height="18" rx="6" fill="#d9efe0" stroke="#1c6b3a" stroke-width="1"/>
+<text x="948" y="731" font-size="11" fill="#16212e" text-anchor="start">check holds</text>
+<rect x="876" y="742" width="60" height="18" rx="6" fill="#f9dcd9" stroke="#b3261e" stroke-width="1"/>
+<text x="948" y="755" font-size="11" fill="#16212e" text-anchor="start">check defeated / spoof delivered</text>
+<polygon points="750,341 756,353 744,353" fill="#b3261e"/>
+<polyline points="750,470 750,353" fill="none" stroke="#b3261e" stroke-width="3.5"/>
+<polygon points="540,320 552,314 552,326" fill="#b3261e"/>
+<polyline points="660,320.1 552,320" fill="none" stroke="#b3261e" stroke-width="3.5"/>
+<polygon points="392,320 404,314 404,326" fill="#b3261e"/>
+<polyline points="408,320 404,320" fill="none" stroke="#b3261e" stroke-width="3.5"/>
+<polygon points="190,320.1 202,314.1 202,326.1" fill="#b3261e"/>
+<polyline points="260,320 202,320.1" fill="none" stroke="#b3261e" stroke-width="3.5"/>
+<polygon points="936,654 924,660 924,648" fill="#b45f06"/>
+<polyline points="876,654 924,654" fill="none" stroke="#b45f06" stroke-width="3.5"/>
+</svg>
+<figcaption>Editable source: page "Row 06: G1 leftover-passthru + G2 no-urpf, tunnel D up" in <a href="rows.drawio">rows.drawio</a>. Image: <a href="svg/row-06.svg">svg/row-06.svg</a>.</figcaption></figure>
+<h2>Misconfiguration summaries</h2>
+<h3 id="g2-no-urpf"><code>g2-no-urpf</code>: Unicast RPF removed from the outside interface</h3>
+<p><b>Not exploitable alone: with no Group 1 misconfiguration the spoof is still dropped (row 2 DROP (acl-drop=2), row 22 DROP (acl-drop=2)). Combined with a Group 1 misconfiguration it accounts for 8 of the 16 REACHES rows (4 with tunnel D up, 4 with it down).</b></p>
+<div class="measured"><p class="tag">Measured / from the repo</p>
+<p><b>Defence layer removed:</b> Layer 2 (anti-spoof): the reverse-path check on outside</p>
+<p><b>Config change</b> (<code>containerlab/misconfigs/g2-no-urpf.cfg</code>):</p><pre>no ip verify reverse-path interface outside</pre>
+<p><b>Preconditions and evidence.</b> Outcome with each Group 1 state:</p>
+<table><tr><th>Group 1 state</th><th>Tunnel D up</th><th>Tunnel D down</th></tr>
+<tr><td><code>none</code></td><td class="drop">row 2: DROP (acl-drop=2)</td><td class="drop">row 22: DROP (acl-drop=2)</td></tr>
+<tr><td><code>leftover-passthru</code></td><td class="reach">row 6: REACHES</td><td class="reach">row 26: REACHES</td></tr>
+<tr><td><code>broad-permit</code></td><td class="reach">row 10: REACHES</td><td class="reach">row 30: REACHES</td></tr>
+<tr><td><code>global-acl</code></td><td class="reach">row 14: REACHES</td><td class="reach">row 34: REACHES</td></tr>
+<tr><td><code>seclevel</code></td><td class="reach">row 18: REACHES</td><td class="reach">row 38: REACHES</td></tr>
+</table>
+<p><b>Static detection</b> (<code>common/lint_asa.py</code> on the baseline with this snippet applied):</p><pre>[no-urpf] &#x27;ip verify reverse-path interface outside&#x27; is missing
+spoof 198.51.100.20 -&gt; 203.0.113.2 on outside: tunnel up = DROP, tunnel down = DROP</pre></div>
+<div class="analysis"><p class="tag">Analysis, not measurement · DRAFT - pending review</p>
+<p><b>How it gets into a production config</b></p>
+<ul><li>Removed while troubleshooting. uRPF drops show up as rpf-violated in &#x27;show asp drop&#x27;; when a legitimate flow is hit (asymmetric return path, a second ISP, a route that moved), the quick fix is to remove the check rather than correct the route, and it is not put back.</li><li>Lost in an interface change. The command is tied to the interface name, so renaming or re-homing the outside interface during a migration can leave a config that looks complete but no longer has it.</li><li>Never enabled. It is off by default on the ASA, so a firewall built from a template without it has this misconfiguration from day one.</li></ul>
+<p><b>How to detect it on the firewall</b></p>
+<pre>show running-config ip verify reverse-path    (expect: ip verify reverse-path interface outside)
+show ip verify statistics                     (expect: a counter line for outside)
+show asp drop | include rpf|acl               (a spoof attempt shows acl-drop instead of rpf-violated)</pre>
+<p><b>Remediation</b></p>
+<ul><li>Restore &#x27;ip verify reverse-path interface outside&#x27;.</li><li>Before restoring, confirm &#x27;show route 198.51.100.20&#x27; resolves via vti-r1 (tunnel up) or Null0 (tunnel down) and never via outside; uRPF only helps if the forged source is not routed out of the interface it arrives on.</li><li>Keep the host route via the VTI and the floating Null0 route for every remote tunnel device. On a firewall whose default route points out of outside, uRPF alone accepts any source that has no more specific route elsewhere.</li></ul>
+</div>
+</main></body></html>

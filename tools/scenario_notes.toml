@@ -1,0 +1,26 @@
+# Hand-written analysis for the misconfiguration summaries in docs/scenarios/.
+# gen_scenarios.py fills in everything measurable (config lines, rows, counters,
+# lint finding) from the repo; the fields here are judgement, not measurement,
+# and are rendered in a separate "Analysis" block.
+#
+# One table per snippet, keyed by the snippet file name without ".cfg".
+
+["g2-no-urpf"]
+title = "Unicast RPF removed from the outside interface"
+layer = "Layer 2 (anti-spoof): the reverse-path check on outside"
+status = "DRAFT - pending review"
+origin = [
+  "Removed while troubleshooting. uRPF drops show up as rpf-violated in 'show asp drop'; when a legitimate flow is hit (asymmetric return path, a second ISP, a route that moved), the quick fix is to remove the check rather than correct the route, and it is not put back.",
+  "Lost in an interface change. The command is tied to the interface name, so renaming or re-homing the outside interface during a migration can leave a config that looks complete but no longer has it.",
+  "Never enabled. It is off by default on the ASA, so a firewall built from a template without it has this misconfiguration from day one.",
+]
+detect = [
+  "show running-config ip verify reverse-path    (expect: ip verify reverse-path interface outside)",
+  "show ip verify statistics                     (expect: a counter line for outside)",
+  "show asp drop | include rpf|acl               (a spoof attempt shows acl-drop instead of rpf-violated)",
+]
+remediation = [
+  "Restore 'ip verify reverse-path interface outside'.",
+  "Before restoring, confirm 'show route 198.51.100.20' resolves via vti-r1 (tunnel up) or Null0 (tunnel down) and never via outside; uRPF only helps if the forged source is not routed out of the interface it arrives on.",
+  "Keep the host route via the VTI and the floating Null0 route for every remote tunnel device. On a firewall whose default route points out of outside, uRPF alone accepts any source that has no more specific route elsewhere.",
+]

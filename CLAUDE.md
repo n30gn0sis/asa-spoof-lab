@@ -16,6 +16,8 @@ two independent layers; `misconfigs/` isolates the failures that let it through.
 - `common/`       — strongSwan device configs, scapy spoof test, asa-l verify cheat-sheet
 - `transparent/`  — DRAFT Layer 2 variant (ASA as bump-in-the-wire); no recorded run
 - `tools/`        — DRAFT second matrix driver (`run_matrix.py`); not the driver of record
+- `docs/scenarios/` — generated scenario diagrams (draw.io + SVG) and misconfig summaries; PILOT subset.
+  Regenerate with `tools/gen_scenarios.py` (never hand-edit `rows.drawio`); analysis prose lives in `tools/scenario_notes.toml`
 
 Everything under `transparent/` and `tools/` is unverified. See HANDOFF.md for the
 known gaps before trusting or running either.
