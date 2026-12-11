@@ -14,3 +14,5 @@ clab-*/
 containerlab/results/
 # CML reference images / node definitions (licensed images live here)
 images/
+# exported diagram images (regenerate from the .drawio files)
+docs/diagrams/export/
