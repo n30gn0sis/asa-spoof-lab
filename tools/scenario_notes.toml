@@ -24,3 +24,113 @@ remediation = [
   "Before restoring, confirm 'show route 198.51.100.20' resolves via vti-r1 (tunnel up) or Null0 (tunnel down) and never via outside; uRPF only helps if the forged source is not routed out of the interface it arrives on.",
   "Keep the host route via the VTI and the floating Null0 route for every remote tunnel device. On a firewall whose default route points out of outside, uRPF alone accepts any source that has no more specific route elsewhere.",
 ]
+
+["g1-leftover-passthru"]
+title = "Old pass-through permits for the Right-1 device left on outside"
+layer = "Layer 1 (filtering): no permit on outside toward the DMZ device"
+status = "DRAFT - pending review"
+origin = [
+  "Migration leftover. Before tunnel D existed the Right-1 device tunnel crossed the WAN directly, so outside needed exactly these two permits. When the tunnel was moved inside the ASA-to-ASA VTI, the VTI ACL was added but the outside ACL was not removed.",
+  "It survives review because it looks correct: it names only the legitimate peer and only IKE and ESP. The source address is the one thing an external attacker can forge.",
+]
+detect = [
+  "show running-config access-group              (expect: no access-group ... in interface outside)",
+  "show access-list | include TUN-L              (expect: matches only in VTI-R1-IN, VTI-R2-IN and DMZ-IN)",
+  "show access-list OUTSIDE-IN                   (any hit count after the migration is spoofed or misrouted traffic)",
+]
+remediation = [
+  "Remove the access-group from outside and delete the ACL (the rollback lines in the snippet).",
+  "Permit the device tunnel only on the VTI it arrives on (VTI-R1-IN), as in the baseline.",
+  "Add 'remove the old outside permits' as an explicit step in the tunnel migration procedure.",
+]
+
+["g1-broad-permit"]
+title = "Over-broad permit on outside toward the Left encryptor"
+layer = "Layer 1 (filtering): no permit on outside toward the DMZ device"
+status = "DRAFT - pending review"
+origin = [
+  "Troubleshooting rule. 'permit ip any' toward the device is added to prove the firewall is not the cause of a tunnel problem, and stays.",
+  "A wrong mental model: the device has a public address in a DMZ, so it is treated like a public server that needs an inbound rule on outside.",
+  "Not measured here: this rule matches any source, not only the forged one. On a firewall with a default route out of outside, a packet from the attacker's own address would pass uRPF as well and would need no Group 2 failure at all. The lab has no default route, so the matrix does not show this.",
+]
+detect = [
+  "show running-config access-group              (expect: no access-group ... in interface outside)",
+  "show access-list | include TUN-L              (look for 'any' as the source)",
+]
+remediation = [
+  "Remove the access-group from outside and delete the ACL.",
+  "If a temporary permit is ever needed for troubleshooting, scope it to the source and give it a time-range so it expires.",
+]
+
+["g1-global-acl"]
+title = "Global ACL that also applies to outside"
+layer = "Layer 1 (filtering): no permit on outside toward the DMZ device"
+status = "DRAFT - pending review"
+origin = [
+  "A global rule added for another interface. A global access-group is checked on every interface after that interface's own ACL; outside has no ACL of its own, so the global rule decides.",
+  "Easy to miss in review: nothing in the outside interface's configuration changes, and a search for 'interface outside' does not find it.",
+  "Not measured here: like the broad permit, the rule matches any source, so on a firewall with a default route it may not need a Group 2 failure.",
+]
+detect = [
+  "show running-config access-group              (look for a line ending in 'global')",
+  "show access-list GLOBAL                       (review every entry as if it were applied to outside)",
+]
+remediation = [
+  "Remove the global access-group, or narrow each entry to the source and destination it was meant for.",
+  "Treat any global ACL entry as an outside rule during review.",
+]
+
+["g1-seclevel"]
+title = "DMZ at security level 0 with same-security traffic permitted"
+layer = "Layer 1 (filtering): no permit on outside toward the DMZ device"
+status = "DRAFT - pending review"
+origin = [
+  "Default level after a rebuild. A new nameif other than 'inside' starts at security level 0, so a DMZ interface that is re-created without re-entering 'security-level 50' sits at the same level as outside.",
+  "'same-security-traffic permit inter-interface' enabled for an unrelated pair of interfaces. With both in place, outside-to-dmz traffic needs no ACL at all.",
+  "There is no ACL line to find: the permit is implicit, which makes this the least visible of the four.",
+]
+detect = [
+  "show nameif                                   (expect: dmz at a level above outside)",
+  "show running-config same-security-traffic     (expect: no 'permit inter-interface' unless it is required)",
+]
+remediation = [
+  "Restore the DMZ security level and remove 'same-security-traffic permit inter-interface' if nothing else depends on it (the rollback lines in the snippet).",
+  "Consider an explicit deny toward the DMZ device on outside so the block no longer depends on interface levels. Not tested in this lab.",
+]
+
+["g2-leftover-hostroute"]
+title = "Stale host route for the Right-1 device via outside"
+layer = "Layer 2 (anti-spoof): the route that owns the forged source"
+status = "DRAFT - pending review"
+origin = [
+  "Migration leftover. Before tunnel D the Right-1 device was reached directly across the WAN, so a host route via outside was correct. The VTI route was added with a better distance and the old one was left behind.",
+  "Dormant while the tunnel is up: the VTI route wins and 'show route' looks correct. When tunnel D drops, this route (distance 5) beats the floating Null0 (distance 250) and the forged source becomes valid on outside.",
+  "The exposure is any outage of tunnel D: maintenance, a WAN fault, a failed rekey.",
+]
+detect = [
+  "show running-config route | include 198.51.100.20   (expect: only the vti-r1 route and the Null0 route)",
+  "show route 198.51.100.20                            (with tunnel D up this does NOT reveal the stale route)",
+]
+remediation = [
+  "Remove the stale route (the rollback line in the snippet).",
+  "Check the running-config, not the routing table, when auditing; the routing table hides it while the tunnel is up.",
+  "After a migration, shut the tunnel in a maintenance window and confirm 'show route 198.51.100.20' shows Null0.",
+]
+
+["g2-no-null0"]
+title = "Floating Null0 route for the Right-1 device missing"
+layer = "Layer 2 (anti-spoof): the route that owns the forged source"
+status = "DRAFT - pending review"
+origin = [
+  "Removed in a cleanup as an unexplained blackhole route, or never added when the peer was built because it is not part of the tunnel template.",
+  "Dormant while the tunnel is up. When tunnel D drops, the VTI route is withdrawn and the forged source falls through to the covering route via outside. In the lab that is the /29 route; in production it would be the default route.",
+  "The exposure is any outage of tunnel D: maintenance, a WAN fault, a failed rekey.",
+]
+detect = [
+  "show running-config route | include Null0     (expect: a /32 Null0 route, distance 250, per remote tunnel device)",
+  "show route 198.51.100.20                      (with tunnel D down, expect Null0; 'via outside' is the failure)",
+]
+remediation = [
+  "Restore 'route Null0 198.51.100.20 255.255.255.255 250'.",
+  "Make the floating Null0 route part of the template for every remote tunnel device, next to its VTI route.",
+]

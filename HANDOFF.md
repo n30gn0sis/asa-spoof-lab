@@ -181,7 +181,31 @@ Known gaps, found by reading it against the verified routed lab (none tested yet
 - `bootstrap-ssh.cfg` sets admin/admin; the vrnetlab image already has SSH as
   `admin` / `CiscoAsa1!` and `scripts/asa.exp` uses that.
 
+## Scenario diagrams and misconfiguration summaries - `docs/scenarios/`
+
+For network/security peers reviewing the design. Covers the 40 verified routed rows
+only; the transparent variant is deliberately left out until it has a recorded run.
+
+- `tools/gen_scenarios.py` parses the latest `docs/matrix-results-*.md` and writes
+  `scenarios.html` (self-contained), `scenarios.md`, `rows.md`, `rows.drawio` (one page
+  per row) and `svg/row-NN.svg`. All of these are generated: do not hand-edit.
+- The 40 rows collapse to 10 network states (outside filter open? / what uRPF does with
+  the forged source / tunnel D). `grouped/state-NN.drawio` + `.svg` are generated once,
+  then HAND-OWNED: edit in draw.io, export SVG over the file of the same name, re-run
+  the generator so the HTML picks it up. `--regen-grouped` discards hand edits.
+- The generator models asa-l as two checks in order (uRPF, then the outside filter) and
+  aborts if any measured row disagrees with that model, rather than drawing it.
+- `tools/scenario_notes.toml` holds the judgement part of each summary (how it gets into
+  production, detection commands, remediation). It is marked DRAFT - pending review and
+  has NOT been tested on the lab; everything else in a summary comes from the repo.
+- `tools/gen_scenarios.py --check` exits 1 if generated output is stale or if the rows a
+  hand-owned diagram cites changed (`grouped/manifest.tsv`). Run it after every matrix run.
+
 ## TODOs
+
+- [ ] **Review the scenario analysis prose** - `tools/scenario_notes.toml`, all seven
+      entries, then change their `status`. Open `docs/scenarios/*.drawio` in draw.io once
+      to confirm they render as the SVGs do (not checked: no draw.io in the build session).
 
 - [ ] **Transparent tests** - bring `transparent/` up on the lab server, settle the
       baseline question above, then run and record its matrix. Decide whether the

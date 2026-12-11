@@ -1,17 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 790" role="img" aria-label="Row 06: G1 leftover-passthru + G2 no-urpf, tunnel D up" font-family="Helvetica,Arial,sans-serif">
-<rect width="1300" height="790" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 810" role="img" aria-label="Row 06: G1 leftover-passthru + G2 no-urpf, tunnel D up" font-family="Helvetica,Arial,sans-serif">
+<rect width="1300" height="810" fill="#ffffff"/>
 <rect x="250" y="230" width="300" height="150" rx="6" fill="#ffffff" stroke="#16212e" stroke-width="2"/>
 <text x="400" y="250" font-size="12" fill="#16212e" text-anchor="middle" font-weight="700">asa-l: Left ASA (device under test)</text>
 <text x="400" y="266" font-size="12" fill="#16212e" text-anchor="middle">dmz 203.0.113.1  |  outside 100.64.1.1</text>
-<rect x="30" y="610" width="800" height="160" rx="6" fill="#ffffff" stroke="#cfd6de" stroke-width="1"/>
-<text x="42" y="643.5" font-size="13" fill="#16212e" text-anchor="start" font-weight="700">Measured: matrix row 6, run of 2026-12-09 23:53 UTC</text>
-<text x="42" y="660.5" font-size="13" fill="#16212e" text-anchor="start">Active misconfigs on asa-l: G1 leftover-passthru + G2 no-urpf</text>
-<text x="42" y="677.5" font-size="13" fill="#16212e" text-anchor="start">Tunnel D: up</text>
-<text x="42" y="694.5" font-size="13" fill="#16212e" text-anchor="start">Captured on tun-l eth1:  udp 1 / esp 1</text>
-<text x="42" y="711.5" font-size="13" fill="#16212e" text-anchor="start">asa-l &#x27;show asp drop&#x27;:  no rpf/acl drop recorded</text>
-<text x="42" y="728.5" font-size="13" fill="#16212e" text-anchor="start">asa-l route to 198.51.100.20:  169.254.11.2, via vti-r1</text>
-<text x="42" y="745.5" font-size="13" fill="#16212e" text-anchor="start">Expected REACHES, actual REACHES: PASS</text>
-<rect x="860" y="610" width="410" height="160" rx="6" fill="#ffffff" stroke="#cfd6de" stroke-width="1"/>
+<rect x="30" y="610" width="800" height="180" rx="6" fill="#ffffff" stroke="#cfd6de" stroke-width="1"/>
+<text x="42" y="653.5" font-size="13" fill="#16212e" text-anchor="start" font-weight="700">Measured: matrix row 6, run of 2026-12-09 23:53 UTC</text>
+<text x="42" y="670.5" font-size="13" fill="#16212e" text-anchor="start">Active misconfigs on asa-l: G1 leftover-passthru + G2 no-urpf</text>
+<text x="42" y="687.5" font-size="13" fill="#16212e" text-anchor="start">Tunnel D: up</text>
+<text x="42" y="704.5" font-size="13" fill="#16212e" text-anchor="start">Captured on tun-l eth1: udp 1 / esp 1</text>
+<text x="42" y="721.5" font-size="13" fill="#16212e" text-anchor="start">asa-l &#x27;show asp drop&#x27;: no rpf/acl drop recorded</text>
+<text x="42" y="738.5" font-size="13" fill="#16212e" text-anchor="start">asa-l route to 198.51.100.20: 169.254.11.2, via vti-r1</text>
+<text x="42" y="755.5" font-size="13" fill="#16212e" text-anchor="start">Expected REACHES, actual REACHES: PASS</text>
+<rect x="860" y="610" width="410" height="180" rx="6" fill="#ffffff" stroke="#cfd6de" stroke-width="1"/>
 <text x="872" y="630" font-size="12" fill="#16212e" text-anchor="start" font-weight="700">Legend</text>
 <polyline points="190,290.6 250,290" fill="none" stroke="#5a6878" stroke-width="1.5"/>
 <polyline points="550,282.5 660,282.7" fill="none" stroke="#5a6878" stroke-width="1.5"/>
@@ -22,8 +22,8 @@
 <polyline points="1050,436 1110,436" fill="none" stroke="#5a6878" stroke-width="1.5"/>
 <polyline points="975,150 975,100 400,100 400,230" fill="none" stroke="#0d7a80" stroke-width="3" stroke-dasharray="9 6"/>
 <polyline points="400,380 400,580 975,580 975,472" fill="none" stroke="#0d7a80" stroke-width="2" stroke-dasharray="9 6"/>
-<polyline points="876,678 936,678" fill="none" stroke="#0d7a80" stroke-width="3" stroke-dasharray="9 6"/>
-<polyline points="876,702 936,702" fill="none" stroke="#5a6878" stroke-width="1.5"/>
+<polyline points="876,682 936,682" fill="none" stroke="#0d7a80" stroke-width="3" stroke-dasharray="9 6"/>
+<polyline points="876,706 936,706" fill="none" stroke="#5a6878" stroke-width="1.5"/>
 <text x="30" y="36" font-size="18" fill="#16212e" text-anchor="start" font-weight="700">Row 06: G1 leftover-passthru + G2 no-urpf, tunnel D up: spoof REACHES tun-l</text>
 <rect x="30" y="269" width="160" height="72" rx="6" fill="#f9dcd9" stroke="#b3261e" stroke-width="2.5"/>
 <text x="110" y="285" font-size="12" fill="#b3261e" text-anchor="middle" font-weight="700">tun-l (target)</text>
@@ -70,13 +70,13 @@
 <text x="452" y="491" font-size="11" fill="#b3261e" text-anchor="start" font-weight="700">Forged packets (UDP/500 and ESP)</text>
 <text x="452" y="506" font-size="11" fill="#b3261e" text-anchor="start">src 198.51.100.20 (forged)</text>
 <text x="452" y="521" font-size="11" fill="#b3261e" text-anchor="start">dst 203.0.113.2</text>
-<text x="948" y="657" font-size="11" fill="#16212e" text-anchor="start">forged packet (red when it gets through)</text>
-<text x="948" y="681" font-size="11" fill="#16212e" text-anchor="start">ASA-to-ASA IPsec tunnel</text>
-<text x="948" y="705" font-size="11" fill="#16212e" text-anchor="start">physical link</text>
-<rect x="876" y="718" width="60" height="18" rx="6" fill="#d9efe0" stroke="#1c6b3a" stroke-width="1"/>
-<text x="948" y="731" font-size="11" fill="#16212e" text-anchor="start">check holds</text>
-<rect x="876" y="742" width="60" height="18" rx="6" fill="#f9dcd9" stroke="#b3261e" stroke-width="1"/>
-<text x="948" y="755" font-size="11" fill="#16212e" text-anchor="start">check defeated / spoof delivered</text>
+<text x="948" y="661" font-size="11" fill="#16212e" text-anchor="start">forged packet (red when it gets through)</text>
+<text x="948" y="685" font-size="11" fill="#16212e" text-anchor="start">ASA-to-ASA IPsec tunnel</text>
+<text x="948" y="709" font-size="11" fill="#16212e" text-anchor="start">physical link</text>
+<rect x="876" y="722" width="60" height="18" rx="6" fill="#d9efe0" stroke="#1c6b3a" stroke-width="1"/>
+<text x="948" y="735" font-size="11" fill="#16212e" text-anchor="start">check holds</text>
+<rect x="876" y="746" width="60" height="18" rx="6" fill="#f9dcd9" stroke="#b3261e" stroke-width="1"/>
+<text x="948" y="759" font-size="11" fill="#16212e" text-anchor="start">check defeated / spoof delivered</text>
 <polygon points="750,341 756,353 744,353" fill="#b3261e"/>
 <polyline points="750,470 750,353" fill="none" stroke="#b3261e" stroke-width="3.5"/>
 <polygon points="540,320 552,314 552,326" fill="#b3261e"/>
@@ -85,6 +85,6 @@
 <polyline points="408,320 404,320" fill="none" stroke="#b3261e" stroke-width="3.5"/>
 <polygon points="190,320.1 202,314.1 202,326.1" fill="#b3261e"/>
 <polyline points="260,320 202,320.1" fill="none" stroke="#b3261e" stroke-width="3.5"/>
-<polygon points="936,654 924,660 924,648" fill="#b45f06"/>
-<polyline points="876,654 924,654" fill="none" stroke="#b45f06" stroke-width="3.5"/>
+<polygon points="936,658 924,664 924,652" fill="#b45f06"/>
+<polyline points="876,658 924,658" fill="none" stroke="#b45f06" stroke-width="3.5"/>
 </svg>

@@ -43,7 +43,7 @@ INK, MUTED, RULE, NODE = "#16212e", "#5a6878", "#cfd6de", "#e8edf2"
 TUNNEL, SPOOF = "#0d7a80", "#b45f06"
 LEAK, LEAK_BG, OK, OK_BG = "#b3261e", "#f9dcd9", "#1c6b3a", "#d9efe0"
 WHITE = "#ffffff"
-W, H = 1300, 790
+W, H = 1300, 810
 
 
 # --------------------------------------------------------------------------
@@ -175,10 +175,16 @@ def text(id, x, y, w, lines, size=12, color=INK, bold_first=False):
                 color=color, size=size, valign="top", align="left", bold_first=bold_first)
 
 
-def scene(r, measured):
+def scene(r, measured, grp=None):
+    """One diagram. r is a matrix row; with grp, r stands for every row of that state."""
     it = []
+    rows = grp["rows"] if grp else [r]
+
+    def uniq(f):
+        return ", ".join(dict.fromkeys(f(x) for x in rows))
     outcome = f"spoof REACHES tun-l" if r.reaches else f"spoof DROPPED at asa-l ({r.drops.split('=')[0]})"
-    it.append(text("title", 30, 16, 1240, [f"{r.name}: {outcome}"], size=18, bold_first=True))
+    it.append(text("title", 30, 16, 1240, [f"{grp['title'] if grp else r.name}: {outcome}"],
+                   size=18, bold_first=True))
 
     # --- devices ---------------------------------------------------------
     cap = f"capture: udp {r.udp} / esp {r.esp}"
@@ -211,7 +217,7 @@ def scene(r, measured):
         acl = ["2. outside filter", "no permit to tun-l", "(implicit deny)",
                f"DROP {r.drops}" if not r.urpf_blocks else "holds (not reached)"]
     else:
-        acl = ["2. outside filter", "opened by", f"g1 {r.g1}",
+        acl = ["2. outside filter", *(["opened by any", "Group 1 misconfig"] if grp else ["opened by", f"g1 {r.g1}"]),
                "PASSES" if not r.urpf_blocks else "open (not reached)"]
 
     def chip(id, x, lines, holds, drops_here):
@@ -234,7 +240,7 @@ def scene(r, measured):
 
     # --- ASA-to-ASA tunnels -------------------------------------------------
     d_up = r.d == "up"
-    baseline = r.g1 == "none" and r.g2 == "none" and d_up
+    baseline = d_up and r.acl_blocks and r.urpf_blocks and (grp or (r.g1 == "none" and r.g2 == "none"))
     it.append(Edge("tunnel-d", "asa-r1", "asa-l", (0.5, 0), (0.5, 0), via=[(975, 100), (400, 100)],
                    color=TUNNEL if d_up else MUTED, sw=3 if d_up else 2, dash=True, arrow=baseline))
     it.append(text("tunnel-d-label", 412, 74, 480,
@@ -264,20 +270,26 @@ def scene(r, measured):
                    size=11, color=hot, bold_first=True))
 
     # --- measured evidence ----------------------------------------------------
-    active = [f"G1 {r.g1}" if r.g1 != "none" else "G1 none", f"G2 {r.g2}" if r.g2 != "none" else "G2 none"]
-    it.append(Node("evidence", 30, 610, 800, 160, [
-        f"Measured: matrix row {r.n}, run of {measured}",
-        f"Active misconfigs on asa-l: {active[0]} + {active[1]}",
-        f"Tunnel D: {r.d}",
-        f"Captured on tun-l eth1:  udp {r.udp} / esp {r.esp}",
-        f"asa-l 'show asp drop':  {r.drops or 'no rpf/acl drop recorded'}",
-        f"asa-l route to {SPOOF_SRC}:  {r.route}",
-        f"Expected {r.expected}, actual {r.actual}: {r.verdict}",
-    ], fill=WHITE, stroke=RULE, valign="middle", align="left", size=13, container=True))
+    if grp:
+        ev = [f"Measured: {len(rows)} matrix row{'s' if len(rows) > 1 else ''}, run of {measured}",
+              "Rows covered: " + ", ".join(str(x.n) for x in rows),
+              "Group 1 state on asa-l: " + uniq(lambda x: x.g1),
+              "Group 2 state on asa-l: " + uniq(lambda x: x.g2)]
+    else:
+        ev = [f"Measured: matrix row {r.n}, run of {measured}",
+              f"Active misconfigs on asa-l: G1 {r.g1} + G2 {r.g2}"]
+    ev += [f"Tunnel D: {r.d}",
+           "Captured on tun-l eth1: " + uniq(lambda x: f"udp {x.udp} / esp {x.esp}"),
+           "asa-l 'show asp drop': " + uniq(lambda x: x.drops or "no rpf/acl drop recorded"),
+           f"asa-l route to {SPOOF_SRC}: " + uniq(lambda x: x.route),
+           "Expected " + uniq(lambda x: x.expected) + ", actual " + uniq(lambda x: x.actual) + ": "
+           + uniq(lambda x: x.verdict)]
+    it.append(Node("evidence", 30, 610, 800, 180, ev, fill=WHITE, stroke=RULE, valign="middle",
+                   align="left", size=13, container=True))
 
     # --- legend -----------------------------------------------------------------
-    it.append(Node("legend", 860, 610, 410, 160, ["Legend"], fill=WHITE, stroke=RULE, valign="top", align="left", container=True))
-    ly = 646
+    it.append(Node("legend", 860, 610, 410, 180, ["Legend"], fill=WHITE, stroke=RULE, valign="top", align="left", container=True))
+    ly = 650
     for i, (lab, col, sw, dash, arrow) in enumerate([
             ("forged packet (red when it gets through)", SPOOF, 3.5, False, True),
             ("ASA-to-ASA IPsec tunnel", TUNNEL, 3, True, False),
@@ -464,6 +476,45 @@ def sentence(s):
 
 
 # --------------------------------------------------------------------------
+# network states: rows that share one diagram
+# --------------------------------------------------------------------------
+def urpf_mode(r):
+    return "holds" if r.urpf_blocks else ("outside" if r.urpf_on else "removed")
+
+
+def states(rows):
+    """Group the rows by what the forged packet meets: (filter open?, uRPF state, tunnel D)."""
+    acl_txt = {False: "outside filter intact", True: "outside filter opened"}
+    urpf_txt = {"holds": "uRPF holds", "removed": "uRPF removed",
+                "outside": "uRPF on but forged source routed via outside"}
+    order = {"holds": 0, "removed": 1, "outside": 2}
+    buckets = {}
+    for r in rows:
+        buckets.setdefault((not r.acl_blocks, order[urpf_mode(r)], r.d != "up"), []).append(r)
+    out = []
+    for i, key in enumerate(sorted(buckets), 1):
+        rs = buckets[key]
+        out.append(dict(id=f"state-{i:02d}", n=i, rows=rs, rep=rs[0], reaches=rs[0].reaches,
+                        title=f"State {i}: {acl_txt[key[0]]}, {urpf_txt[urpf_mode(rs[0])]}, tunnel D {rs[0].d}"))
+    return out
+
+
+def manifest(sts):
+    """What the hand-owned grouped diagrams were drawn from; --check compares it."""
+    o = ["# Generated by tools/gen_scenarios.py. The grouped diagrams in this folder are",
+         "# hand-owned and are not regenerated. If --check reports this file as stale,",
+         "# the rows a diagram cites have changed: review the diagram, then regenerate.",
+         "state\trows\tactual\tasp_drops\troute_to_spoof_src\ttitle"]
+    for s in sts:
+        rs = s["rows"]
+        o.append("\t".join([s["id"], ",".join(str(r.n) for r in rs),
+                            ",".join(dict.fromkeys(r.actual for r in rs)),
+                            ",".join(dict.fromkeys(r.drops or "-" for r in rs)),
+                            " / ".join(dict.fromkeys(r.route for r in rs)), s["title"]]))
+    return "\n".join(o) + "\n"
+
+
+# --------------------------------------------------------------------------
 # pages
 # --------------------------------------------------------------------------
 CSS = """
@@ -473,68 +524,139 @@ CSS = """
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "IBM Plex Sans","Segoe UI",Helvetica,Arial,sans-serif}
 main{max-width:1180px;margin:0 auto;padding:32px 20px 64px}
 h1,h2,h3{font-family:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;font-weight:600;margin:0}
-h1{font-size:2.1rem} h2{font-size:1.5rem;margin:44px 0 12px} h3{font-size:1.1rem;margin:22px 0 6px}
+h1{font-size:2.1rem} h2{font-size:1.5rem;margin:48px 0 12px} h3{font-size:1.1rem;margin:26px 0 6px}
+a{color:var(--tunnel)}
 .meta{font:.8rem "IBM Plex Mono",Consolas,monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
 .lede{font-size:1.1rem;max-width:70ch}
 .banner{background:#fff4d6;border:1px solid #d9b44a;border-radius:6px;padding:10px 14px;margin:16px 0}
+nav{margin:14px 0;font-size:.95rem} nav a{margin-right:14px}
 figure{margin:0 0 8px;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px;overflow-x:auto}
-figure svg{display:block;width:100%;min-width:860px;height:auto}
+figure svg,figure img{display:block;width:100%;min-width:860px;height:auto}
 figcaption{font-size:.9rem;color:var(--muted);margin-top:8px}
 code,pre{font-family:"IBM Plex Mono",Consolas,"Courier New",monospace;font-size:.88em}
 pre{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;overflow-x:auto;margin:6px 0}
+.scroll{overflow-x:auto}
 table{border-collapse:collapse;background:var(--panel);margin:6px 0}
 th,td{border:1px solid var(--rule);padding:6px 10px;text-align:left;font-size:.92rem}
 th{background:var(--node)}
+td.n{font-variant-numeric:tabular-nums;text-align:right}
 .reach{background:var(--leak-bg);color:var(--leak);font-weight:600}
 .drop{background:var(--ok-bg);color:var(--ok)}
+.reach a,.drop a{color:inherit}
 .measured,.analysis{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:4px 18px 16px;margin:12px 0}
 .measured{border-left:5px solid var(--tunnel)}
 .analysis{border-left:5px solid #d9b44a}
 .tag{font:.75rem "IBM Plex Mono",Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
 ul{margin:6px 0;padding-left:22px} li{margin:4px 0}
+details{background:var(--panel);border:1px solid var(--rule);border-radius:6px;margin:6px 0;padding:0 12px}
+details[open]{padding-bottom:12px}
+summary{cursor:pointer;padding:9px 0;font-weight:600}
+summary span{font-weight:400;margin-left:8px}
+details figure{border:0;padding:0}
 """
 
+INTRO = ("One test, repeated under different states of the Left ASA: an external attacker on the WAN sends "
+         "packets with the forged source {src} (the Right-1 encryptor, {r1}) to the Left encryptor {l} at {dst}. "
+         "Each diagram shows where the packet stopped, or that it arrived, and the evidence measured on the lab.")
+HOWTO = [
+    "The thick arrow is the forged packet. It ends at the check that dropped it, or runs on to {l} and turns red.",
+    "Inside {asa} the two checks are drawn in the order the packet meets them: reverse-path (uRPF) first, then the "
+    "outside filter. Green holds, red is defeated.",
+    "The uRPF check depends on which route owns the forged source, so that route is shown in the check and in the evidence box.",
+    "The evidence box is copied from the matrix run: capture counts on {l}, the {asp} counter, and the route.",
+]
+FINDING = ("The spoof reached {l} in {reach} of {total} rows, and in every one of them a Group 1 and a Group 2 "
+           "condition held together. No single misconfiguration let it through. Removing uRPF is enough on the "
+           "Group 2 side whatever the tunnel is doing; the two route misconfigurations are harmless while tunnel D "
+           "is up and let the spoof through as soon as it goes down.")
 
-def page_html(measured, results_name, rows, svgs, sums, pilot):
+
+def fmt(t, code, **kw):
+    names = dict(src=SPOOF_SRC, dst=TARGET, r1=code("tun-r1"), l=code("tun-l"), asa=code("asa-l"),
+                 asp=code("show asp drop"))
+    return t.format(**names, **kw)
+
+
+def combos(rows):
+    g1s = [x for x in dict.fromkeys(r.g1 for r in rows) if x != "none"]
+    g2s = [x for x in dict.fromkeys(r.g2 for r in rows) if x != "none"]
+    at = {(r.g1, r.g2, r.d): r for r in rows}
+    return g1s, g2s, at
+
+
+def state_of(sts):
+    return {r.n: s for s in sts for r in s["rows"]}
+
+
+def page_html(measured, results_name, rows, all_rows, svgs, sts, state_img, sums, pilot):
     e = html.escape
+    code = lambda x: f"<code>{e(x)}</code>"
     o = ['<!doctype html>', '<html lang="en"><head><meta charset="utf-8">',
          '<meta name="viewport" content="width=device-width,initial-scale=1">',
          '<title>ASA spoof lab: scenarios and misconfigurations</title>', f'<style>{CSS}</style></head><body><main>',
          f'<div class="meta">Generated from {e(results_name)} · run of {e(measured)}</div>',
          '<h1>ASA spoof lab: scenarios and misconfigurations</h1>',
-         f'<p class="lede">One test, repeated under different states of the Left ASA: an external attacker on the WAN '
-         f'sends packets with the forged source {SPOOF_SRC} (the Right-1 encryptor, <code>tun-r1</code>) to the Left '
-         f'encryptor <code>tun-l</code> at {TARGET}. Each diagram shows where the packet stopped, or that it arrived, '
-         'and the evidence measured on the lab. For the lab itself see <a href="../lab-overview.html">the lab overview</a>.</p>']
+         f'<p class="lede">{fmt(INTRO, code)} For the lab itself see <a href="../lab-overview.html">the lab overview</a>.</p>']
     if pilot:
-        o.append('<div class="banner"><b>Pilot.</b> This page holds a subset (' + e(pilot) +
-                 ') to agree the look and depth before the full set is generated.</div>')
-    o.append('<h2>How to read a scenario diagram</h2><ul>'
-             '<li>The thick arrow is the forged packet. It ends at the check that dropped it, or runs on to <code>tun-l</code> and turns red.</li>'
-             '<li>Inside <code>asa-l</code> the two checks are drawn in the order the packet meets them: reverse-path (uRPF) first, then the outside filter. Green holds, red is defeated.</li>'
-             '<li>The uRPF check depends on which route owns the forged source, so that route is shown in the check and in the evidence box.</li>'
-             '<li>The evidence box is copied from the matrix run: capture counts on <code>tun-l</code>, the <code>show asp drop</code> counter, and the route.</li></ul>')
-    o.append('<h2>Scenario diagrams</h2>')
-    for r in rows:
-        o.append(f'<h3 id="row-{r.n:02d}">{e(r.name)}</h3><figure>{svgs[r.n]}'
-                 f'<figcaption>Editable source: page "{e(r.name)}" in <a href="rows.drawio">rows.drawio</a>. '
-                 f'Image: <a href="svg/row-{r.n:02d}.svg">svg/row-{r.n:02d}.svg</a>.</figcaption></figure>')
-    o.append('<h2>Misconfiguration summaries</h2>')
+        o.append(f'<div class="banner"><b>Subset.</b> This page was generated for {e(pilot)}.</div>')
+    else:
+        o.append(f'<p><b>{fmt(FINDING, code, reach=sum(r.reaches for r in all_rows), total=len(all_rows))}</b></p>')
+        o.append('<nav><a href="#states">Network states</a><a href="#combos">Combinations that let it through</a>'
+                 '<a href="#summaries">Misconfiguration summaries</a><a href="#index">All rows</a>'
+                 '<a href="#rows">Per-row diagrams</a></nav>')
+    o.append('<h2>How to read a scenario diagram</h2><ul>' + "".join(f"<li>{fmt(x, code)}</li>" for x in HOWTO) + '</ul>')
+
+    if sts:
+        o.append(f'<h2 id="states">The {len(sts)} network states</h2>'
+                 f'<p>The {len(all_rows)} rows are one test under {len(sts)} distinct states of the firewall: is the '
+                 'outside filter open, what does uRPF do with the forged source, and is tunnel D up. Each state has '
+                 'one diagram; the rows it covers are listed in its evidence box. These diagrams are hand-owned: '
+                 'edit the <code>.drawio</code> file, export it over the SVG of the same name, and re-run the generator.</p>')
+        for s in sts:
+            cls = "reach" if s["reaches"] else "drop"
+            o.append(f'<h3 id="{s["id"]}">{e(s["title"])}</h3>'
+                     f'<p><span class="{cls}">&nbsp;{"REACHES" if s["reaches"] else "DROP"}&nbsp;</span> Rows: '
+                     + ", ".join(f'<a href="#row-{r.n:02d}">{r.n}</a>' for r in s["rows"]) + '</p>'
+                     f'<figure><img alt="{e(s["title"])}" src="{state_img[s["id"]]}">'
+                     f'<figcaption>Editable source: <a href="grouped/{s["id"]}.drawio">grouped/{s["id"]}.drawio</a>. '
+                     f'Image: <a href="grouped/{s["id"]}.svg">grouped/{s["id"]}.svg</a>.</figcaption></figure>')
+
+        g1s, g2s, at = combos(all_rows)
+        o.append('<h2 id="combos">Combinations that let the spoof through</h2>'
+                 '<p>Every pairing of one Group 1 and one Group 2 misconfiguration, with tunnel D up and down. '
+                 'A single misconfiguration from either group is always dropped (first row and first column).</p>'
+                 '<div class="scroll"><table><tr><th>Group 1 \\ Group 2</th>'
+                 + "".join(f'<th>{code(g)}</th>' for g in ["none"] + g2s) + '</tr>')
+        for g1 in ["none"] + g1s:
+            o.append(f'<tr><th>{code(g1)}</th>')
+            for g2 in ["none"] + g2s:
+                up, dn = at[(g1, g2, "up")], at[(g1, g2, "down")]
+                cls = "reach" if up.reaches and dn.reaches else ("drop" if not (up.reaches or dn.reaches) else "")
+                o.append(f'<td class="{cls}">' + "<br>".join(
+                    f'<span class="{"reach" if r.reaches and not cls else ""}">D {r.d}: '
+                    f'<a href="#row-{r.n:02d}">{"REACHES" if r.reaches else "drop"} (row {r.n})</a></span>'
+                    for r in (up, dn)) + '</td>')
+            o.append('</tr>')
+        o.append('</table></div>')
+
+    o.append('<h2 id="summaries">Misconfiguration summaries</h2>'
+             '<p>Each summary has two parts: what the repo and the matrix run show, and a separately marked analysis '
+             'block that is judgement and has not been tested on the lab.</p>')
     for s in sums:
         n = s["note"] or {}
-        o.append(f'<h3 id="{e(s["key"])}"><code>{e(s["key"])}</code>: {e(n.get("title", s["name"]))}</h3>')
+        o.append(f'<h3 id="{e(s["key"])}">{code(s["key"])}: {e(n.get("title", s["name"]))}</h3>')
         o.append(f'<p><b>{e(sentence(s))}</b></p>')
         o.append('<div class="measured"><p class="tag">Measured / from the repo</p>')
         o.append(f'<p><b>Defence layer removed:</b> {e(n.get("layer", s["group"]))}</p>')
-        o.append(f'<p><b>Config change</b> (<code>containerlab/misconfigs/{e(s["key"])}.cfg</code>):</p><pre>'
+        o.append(f'<p><b>Config change</b> ({code("containerlab/misconfigs/" + s["key"] + ".cfg")}):</p><pre>'
                  + e("\n".join(s["lines"])) + '</pre>')
         o.append(f'<p><b>Preconditions and evidence.</b> Outcome with each {e(s["partner_group"])} state:</p>')
         o.append(f'<table><tr><th>{e(s["partner_group"])} state</th><th>Tunnel D up</th><th>Tunnel D down</th></tr>')
         for p, up, down in s["table"]:
-            o.append(f'<tr><td><code>{e(p)}</code></td>' + "".join(
+            o.append(f'<tr><td>{code(p)}</td>' + "".join(
                 f'<td class="{"reach" if r.reaches else "drop"}">{e(cell(r))}</td>' for r in (up, down)) + '</tr>')
         o.append('</table>')
-        o.append('<p><b>Static detection</b> (<code>common/lint_asa.py</code> on the baseline with this snippet applied):</p><pre>'
+        o.append(f'<p><b>Static detection</b> ({code("common/lint_asa.py")} on the baseline with this snippet applied):</p><pre>'
                  + e("\n".join(s["findings"] + [s["lint_verdict"]])) + '</pre></div>')
         if n:
             o.append(f'<div class="analysis"><p class="tag">Analysis, not measurement · {e(n.get("status", ""))}</p>')
@@ -542,33 +664,72 @@ def page_html(measured, results_name, rows, svgs, sums, pilot):
                                    ("How to detect it on the firewall", "detect", "pre"),
                                    ("Remediation", "remediation", "li")):
                 o.append(f'<p><b>{head}</b></p>')
-                if tag == "pre":
-                    o.append('<pre>' + e("\n".join(n[key])) + '</pre>')
-                else:
-                    o.append('<ul>' + "".join(f'<li>{e(x)}</li>' for x in n[key]) + '</ul>')
+                o.append('<pre>' + e("\n".join(n[key])) + '</pre>' if tag == "pre"
+                         else '<ul>' + "".join(f'<li>{e(x)}</li>' for x in n[key]) + '</ul>')
             o.append('</div>')
+
+    so = state_of(sts)
+    if sts:
+        o.append('<h2 id="index">All rows</h2><div class="scroll"><table><tr><th>Row</th><th>Group 1</th><th>Group 2</th>'
+                 '<th>Tunnel D</th><th>Actual</th><th>udp / esp</th><th>asp drop</th><th>Route to forged source</th><th>State</th></tr>')
+        for r in rows:
+            o.append(f'<tr><td class="n"><a href="#row-{r.n:02d}">{r.n}</a></td><td>{code(r.g1)}</td><td>{code(r.g2)}</td>'
+                     f'<td>{r.d}</td><td class="{"reach" if r.reaches else "drop"}">{r.actual}</td>'
+                     f'<td>{r.udp} / {r.esp}</td><td>{e(r.drops or "-")}</td><td>{e(r.route)}</td>'
+                     f'<td><a href="#{so[r.n]["id"]}">{so[r.n]["n"]}</a></td></tr>')
+        o.append('</table></div>')
+    o.append('<h2 id="rows">Per-row diagrams</h2>'
+             '<p>One diagram per matrix row, generated; do not edit these by hand. Editable copies are the pages of '
+             '<a href="rows.drawio">rows.drawio</a>.</p>')
+    for r in rows:
+        cls = "reach" if r.reaches else "drop"
+        o.append(f'<details id="row-{r.n:02d}"{" open" if pilot else ""}><summary>{e(r.name)}'
+                 f'<span class="{cls}">&nbsp;{r.actual}&nbsp;</span></summary><figure>{svgs[r.n]}'
+                 f'<figcaption>Image: <a href="svg/row-{r.n:02d}.svg">svg/row-{r.n:02d}.svg</a>.</figcaption></figure></details>')
+    o.append('<script>function openRow(){var t=document.getElementById(location.hash.slice(1));'
+             'if(t&&t.tagName==="DETAILS")t.open=true}addEventListener("hashchange",openRow);openRow()</script>')
     o.append('</main></body></html>')
     return "\n".join(o) + "\n"
 
 
-def page_md(measured, results_name, rows, sums, pilot):
+def page_md(measured, results_name, rows, all_rows, sts, sums, pilot):
+    code = lambda x: f"`{x}`"
     o = ["# ASA spoof lab: scenarios and misconfigurations", "",
          f"Generated by `tools/gen_scenarios.py` from `docs/{results_name}` (run of {measured}). Do not edit by hand.", "",
-         f"One test, repeated under different states of the Left ASA: an external attacker on the WAN sends packets "
-         f"with the forged source {SPOOF_SRC} (the Right-1 encryptor, `tun-r1`) to the Left encryptor `tun-l` at "
-         f"{TARGET}. Each diagram shows where the packet stopped, or that it arrived, and the evidence measured on the lab.", ""]
+         fmt(INTRO, code), ""]
     if pilot:
-        o += [f"> **Pilot.** This page holds a subset ({pilot}) to agree the look and depth before the full set is generated.", ""]
-    o += ["## How to read a scenario diagram", "",
-          "- The thick arrow is the forged packet. It ends at the check that dropped it, or runs on to `tun-l` and turns red.",
-          "- Inside `asa-l` the two checks are drawn in the order the packet meets them: reverse-path (uRPF) first, then the outside filter. Green holds, red is defeated.",
-          "- The uRPF check depends on which route owns the forged source, so that route is shown in the check and in the evidence box.",
-          "- The evidence box is copied from the matrix run: capture counts on `tun-l`, the `show asp drop` counter, and the route.", "",
-          "## Scenario diagrams", ""]
-    for r in rows:
-        o += [f"### {r.name}", "", f"![{r.name}](svg/row-{r.n:02d}.svg)", "",
-              f"Editable source: page \"{r.name}\" in [rows.drawio](rows.drawio).", ""]
-    o += ["## Misconfiguration summaries", ""]
+        o += [f"> **Subset.** This page was generated for {pilot}.", ""]
+    else:
+        o += ["**" + fmt(FINDING, code, reach=sum(r.reaches for r in all_rows), total=len(all_rows)) + "**", ""]
+    o += ["## How to read a scenario diagram", "", *[f"- {fmt(x, code)}" for x in HOWTO], ""]
+    if sts:
+        o += [f"## The {len(sts)} network states", "",
+              f"The {len(all_rows)} rows are one test under {len(sts)} distinct states of the firewall: is the outside "
+              "filter open, what does uRPF do with the forged source, and is tunnel D up. Each state has one diagram; "
+              "the rows it covers are listed in its evidence box. These diagrams are hand-owned: edit the `.drawio` "
+              "file, export it over the SVG of the same name, and re-run the generator.", ""]
+        for s in sts:
+            o += [f"### {s['title']}", "",
+                  f"**{'REACHES' if s['reaches'] else 'DROP'}.** Rows: " + ", ".join(str(r.n) for r in s["rows"]) + ".", "",
+                  f"![{s['title']}](grouped/{s['id']}.svg)", "",
+                  f"Editable source: [grouped/{s['id']}.drawio](grouped/{s['id']}.drawio).", ""]
+        g1s, g2s, at = combos(all_rows)
+        o += ["## Combinations that let the spoof through", "",
+              "Every pairing of one Group 1 and one Group 2 misconfiguration, with tunnel D up and down. A single "
+              "misconfiguration from either group is always dropped (first row and first column).", "",
+              "| Group 1 \\ Group 2 | " + " | ".join(code(g) for g in ["none"] + g2s) + " |",
+              "|---|" + "---|" * (len(g2s) + 1)]
+        for g1 in ["none"] + g1s:
+            cells = []
+            for g2 in ["none"] + g2s:
+                cells.append("<br>".join(
+                    f"D {r.d}: " + (f"**REACHES** (row {r.n})" if r.reaches else f"drop (row {r.n})")
+                    for r in (at[(g1, g2, "up")], at[(g1, g2, "down")])))
+            o.append(f"| {code(g1)} | " + " | ".join(cells) + " |")
+        o.append("")
+    o += ["## Misconfiguration summaries", "",
+          "Each summary has two parts: what the repo and the matrix run show, and a separately marked analysis block "
+          "that is judgement and has not been tested on the lab.", ""]
     for s in sums:
         n = s["note"] or {}
         o += [f"### `{s['key']}`: {n.get('title', s['name'])}", "", f"**{sentence(s)}**", "",
@@ -586,11 +747,33 @@ def page_md(measured, results_name, rows, sums, pilot):
                   "**How it gets into a production config**", "", *[f"- {x}" for x in n["origin"]], "",
                   "**How to detect it on the firewall**", "", "```", *n["detect"], "```", "",
                   "**Remediation**", "", *[f"- {x}" for x in n["remediation"]], ""]
+    so = state_of(sts)
+    o += ["## All rows", "", "Per-row diagrams are in [rows.md](rows.md); editable copies are the pages of "
+          "[rows.drawio](rows.drawio).", ""]
+    if sts:
+        o += ["| Row | Group 1 | Group 2 | Tunnel D | Actual | udp / esp | asp drop | Route to forged source | State |",
+              "|---|---|---|---|---|---|---|---|---|"]
+        for r in rows:
+            o.append(f"| [{r.n}](svg/row-{r.n:02d}.svg) | `{r.g1}` | `{r.g2}` | {r.d} | "
+                     + (f"**{r.actual}**" if r.reaches else r.actual)
+                     + f" | {r.udp} / {r.esp} | {r.drops or '-'} | {r.route} | {so[r.n]['n']} |")
+        o.append("")
+    return "\n".join(o)
+
+
+def rows_md(rows):
+    o = ["# Per-row scenario diagrams", "",
+         "Generated by `tools/gen_scenarios.py`; do not edit by hand. Summaries and the grouped diagrams are in "
+         "[scenarios.md](scenarios.md).", ""]
+    for r in rows:
+        o += [f"## {r.name}: {r.actual}", "", f"![{r.name}](svg/row-{r.n:02d}.svg)", ""]
     return "\n".join(o)
 
 
 # --------------------------------------------------------------------------
 def build(args):
+    """Returns (generated files, hand-owned files). Hand-owned are written only when missing."""
+    import base64
     results = Path(args.results) if args.results else latest_results()
     measured, rows = parse_results(results)
     notes = tomllib.loads(NOTES.read_text())
@@ -608,17 +791,30 @@ def build(args):
         pilot = (f"rows {', '.join(str(n) for n in pick)} of {len(rows)}; "
                  f"summaries {', '.join(snips)} of {len(all_snips)}")
 
-    files, svgs, pages = {}, {}, []
+    files, owned, svgs, pages = {}, {}, {}, []
     for r in chosen:
         items = scene(r, measured)
         svgs[r.n] = render_svg(items, r.name)
         files[f"svg/row-{r.n:02d}.svg"] = svgs[r.n]
         pages.append(drawio_page(items, f"row-{r.n:02d}", r.name))
     files["rows.drawio"] = drawio_file(pages)
+
+    sts, state_img = ([], {}) if pilot else (states(rows), {})
+    for s in sts:
+        items = scene(s["rep"], measured, grp=s)
+        owned[f"grouped/{s['id']}.drawio"] = drawio_file([drawio_page(items, s["id"], s["title"])])
+        owned[f"grouped/{s['id']}.svg"] = render_svg(items, s["title"])
+        on_disk = OUT / "grouped" / f"{s['id']}.svg"
+        use = on_disk.read_text() if on_disk.exists() and not args.regen_grouped else owned[f"grouped/{s['id']}.svg"]
+        state_img[s["id"]] = "data:image/svg+xml;base64," + base64.b64encode(use.encode()).decode()
+    if sts:
+        files["grouped/manifest.tsv"] = manifest(sts)
+
     sums = [summary(s, rows, notes) for s in snips]
-    files["scenarios.html"] = page_html(measured, results.name, chosen, svgs, sums, pilot)
-    files["scenarios.md"] = page_md(measured, results.name, chosen, sums, pilot)
-    return files
+    files["scenarios.html"] = page_html(measured, results.name, chosen, rows, svgs, sts, state_img, sums, pilot)
+    files["scenarios.md"] = page_md(measured, results.name, chosen, rows, sts, sums, pilot)
+    files["rows.md"] = rows_md(chosen)
+    return files, owned
 
 
 def main():
@@ -627,18 +823,31 @@ def main():
     ap.add_argument("--rows", help="comma-separated matrix row numbers (default: all)")
     ap.add_argument("--snippets", help="comma-separated snippet names, e.g. g2-no-urpf (default: all)")
     ap.add_argument("--check", action="store_true", help="write nothing; exit 1 if committed output differs")
+    ap.add_argument("--regen-grouped", action="store_true",
+                    help="overwrite the hand-owned grouped diagrams with freshly generated ones")
     args = ap.parse_args()
-    files = build(args)
+    files, owned = build(args)
     if args.check:
         stale = [n for n, body in files.items() if not (OUT / n).exists() or (OUT / n).read_text() != body]
+        missing = [n for n in owned if not (OUT / n).exists()]
         for n in stale:
             print(f"stale: docs/scenarios/{n}")
-        print(f"{len(files)} files checked, {len(stale)} stale")
-        sys.exit(1 if stale else 0)
-    for n, body in files.items():
+        for n in missing:
+            print(f"missing: docs/scenarios/{n}")
+        if "grouped/manifest.tsv" in stale:
+            print("the rows cited by the hand-owned grouped diagrams have changed: review docs/scenarios/grouped/")
+        print(f"{len(files)} generated files checked, {len(stale)} stale; "
+              f"{len(owned)} hand-owned files, {len(missing)} missing")
+        sys.exit(1 if stale or missing else 0)
+    kept = 0
+    for n, body in {**files, **owned}.items():
+        if n in owned and (OUT / n).exists() and not args.regen_grouped:
+            kept += 1
+            continue
         (OUT / n).parent.mkdir(parents=True, exist_ok=True)
         (OUT / n).write_text(body)
-    print(f"wrote {len(files)} files to {OUT.relative_to(REPO)}")
+    print(f"wrote {len(files) + len(owned) - kept} files to {OUT.relative_to(REPO)}"
+          + (f"; kept {kept} hand-owned files" if kept else ""))
 
 
 if __name__ == "__main__":
