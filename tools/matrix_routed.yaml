@@ -1,0 +1,40 @@
+# Routed-mode expected matrix (mirrors containerlab/misconfigs/README.md,
+# checked against containerlab/results/20261209-235318).
+# Defense is two independent layers, so it takes one group-1 AND one group-2
+# failure together. Snippet filenames are relative to snippet_dir.
+snippet_dir: containerlab/misconfigs
+tunnel_down: ["no crypto ikev2 enable outside"]
+tunnel_up:   ["crypto ikev2 enable outside"]
+cases:
+  - name: baseline (no misconfig)
+    apply: []
+    expect: drop
+  - name: g1 leftover-passthru only
+    apply: [g1-leftover-passthru.cfg]
+    expect: drop
+  - name: g2 no-urpf only
+    apply: [g2-no-urpf.cfg]
+    expect: drop
+  - name: leftover-passthru + no-urpf
+    apply: [g1-leftover-passthru.cfg, g2-no-urpf.cfg]
+    expect: reach
+  - name: leftover-passthru + leftover-hostroute (D up)
+    apply: [g1-leftover-passthru.cfg, g2-leftover-hostroute.cfg]
+    expect: drop    # VTI host route still wins; uRPF fails on outside (run case 7)
+  - name: leftover-passthru + leftover-hostroute (D down)
+    apply: [g1-leftover-passthru.cfg, g2-leftover-hostroute.cfg]
+    tunnel_d_down: true
+    expect: reach   # stale host route now points the source at outside (run case 27)
+  - name: leftover-passthru + no-null0 (D up)
+    apply: [g1-leftover-passthru.cfg, g2-no-null0.cfg]
+    expect: drop
+  - name: leftover-passthru + no-null0 (D down)
+    apply: [g1-leftover-passthru.cfg, g2-no-null0.cfg]
+    tunnel_d_down: true
+    expect: reach
+  - name: broad-permit + no-urpf
+    apply: [g1-broad-permit.cfg, g2-no-urpf.cfg]
+    expect: reach
+  - name: seclevel + no-urpf
+    apply: [g1-seclevel.cfg, g2-no-urpf.cfg]
+    expect: reach
