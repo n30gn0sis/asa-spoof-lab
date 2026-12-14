@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figure 7: What had to be fixed before the lab worked · ASA spoof lab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<nav class="pager"><a href="figure-6-how-each-case-is-tested.html">&larr; Figure 6: The matrix driver's loop</a><a href="../lab-overview.html">All figures</a><a class="off">&nbsp;</a></nav>
+
+<section>
+  <div class="num">Figure 7 · bring-up</div>
+  <h2>What had to be fixed before the lab worked</h2>
+  <figure>
+    <div class="scroll">
+    <dl class="fix">
+      <div class="h">Symptom</div><div class="h">Cause</div><div class="h">Fix</div>
+      <dt>ASAs stuck "unhealthy"</dt><dd>Config push over the serial console hung on lines that wrapped at 80 columns, and on non-ASCII dashes in comments</dd><dd><code>terminal width 511</code> as line 1; configs made ASCII-only</dd>
+      <dt>Tunnel D interface had no address</dt><dd><span class="mono">169.254.1.0/30</span> collides with the ASAv's built-in internal interface</dd><dd>Tunnel D link moved to <span class="mono">169.254.11.0/30</span></dd>
+      <dt>No IKE between ASAs</dt><dd>vrnetlab owns the default route via management, so the outside default on asa-r1 and asa-r2 was rejected</dd><dd><span class="mono">100.64.0.0/16</span> via outside instead of a default</dd>
+      <dt>Scripted SSH failed</dt><dd>ASA 9.24 forces a password change on first SSH login</dd><dd>Post-deploy step completes it once, keeping the same password</dd>
+      <dt>No strongSwan or scapy on the Linux nodes</dt><dd>Boot scripts repointed the default route before trying to download packages</dd><dd>Tools baked into a small node image</dd>
+      <dt>Device tunnel config did not load</dt><dd>Several settings on one line are parsed as a single value</dd><dd>Configs rewritten one setting per line</dd>
+      <dt>Device tunnels stalled after the first exchange</dt><dd>strongSwan moved to UDP 4500, which the ASA ACLs do not permit</dd><dd><code>mobike = no</code> keeps IKE on UDP 500</dd>
+      <dt>Stale host route never applied</dt><dd>A second distance-1 route for the same host is rejected by the ASA</dd><dd>Modelled as a floating distance-5 route</dd>
+      <dt>Missing-Null0 case did not leak</dt><dd>With no covering route, the forged source had no route at all</dd><dd>Covering <span class="mono">/29</span> outside route added to the baseline</dd>
+    </dl>
+    </div>
+    <figcaption>The first seven are properties of running ASAv under containerlab. The last two changed how the misconfigurations are modelled, and with them the expected matrix.</figcaption>
+  </figure>
+</section>
+
+<nav class="pager"><a href="figure-6-how-each-case-is-tested.html">&larr; Figure 6: The matrix driver's loop</a><a href="../lab-overview.html">All figures</a><a class="off">&nbsp;</a></nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figure 6: The matrix driver&#x27;s loop · ASA spoof lab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<nav class="pager"><a href="figure-5-measured-results.html">&larr; Figure 5: All 40 combinations, as measured on the lab</a><a href="../lab-overview.html">All figures</a><a href="figure-7-bring-up.html">Figure 7: What had to be fixed before the lab worked &rarr;</a></nav>
+
+<section>
+  <div class="num">Figure 6 · how each case is tested</div>
+  <h2>The matrix driver's loop</h2>
+  <ol class="steps">
+    <li><b>Set tunnel D</b>up, or down by shutting <code>Tunnel1</code> on asa-l</li>
+    <li><b>Apply the pair</b>one group 1 and one group 2 snippet, over SSH</li>
+    <li><b>Fire the spoof</b><code>spoof_test.py</code> on the attacker</li>
+    <li><b>Capture</b>on tun-l, filtered to the forged packets only</li>
+    <li><b>Read asa-l</b>drop counters and the route to the forged source</li>
+    <li><b>Roll back</b>undo both snippets, clear leftover connections</li>
+    <li><b>Verdict</b>REACHES or DROP against the expected matrix</li>
+  </ol>
+  <div class="two">
+    <div class="card">
+      <h3>Tooling in the repo</h3>
+      <ul>
+        <li><code>containerlab/scripts/post-deploy.sh</code> — waits for the ASAs, enables scripted SSH, starts the device tunnels</li>
+        <li><code>containerlab/scripts/asa.exp</code> — runs commands on an ASA in enable mode</li>
+        <li><code>containerlab/scripts/matrix.sh</code> — the loop above, 16 or 40 cases</li>
+        <li><code>common/lint_asa.py</code> — static check from config text, no lab needed</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Decided and left out</h3>
+      <ul>
+        <li>Static check is a plain config linter; Batfish was not used</li>
+        <li>The containerlab MCP connector was not wired to this lab; SSH covers it</li>
+        <li>ASA tunnels use pre-shared keys by design; production would use certificates</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<nav class="pager"><a href="figure-5-measured-results.html">&larr; Figure 5: All 40 combinations, as measured on the lab</a><a href="../lab-overview.html">All figures</a><a href="figure-7-bring-up.html">Figure 7: What had to be fixed before the lab worked &rarr;</a></nav>
+</main>
+</body>
+</html>

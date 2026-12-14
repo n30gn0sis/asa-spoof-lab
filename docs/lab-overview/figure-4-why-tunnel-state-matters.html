@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figure 4: Which route owns the forged source decides the reverse-path check · ASA spoof lab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<nav class="pager"><a href="figure-3-the-attack-and-the-two-layers.html">&larr; Figure 3: A forged packet has to pass two separate checks</a><a href="../lab-overview.html">All figures</a><a href="figure-5-measured-results.html">Figure 5: All 40 combinations, as measured on the lab &rarr;</a></nav>
+
+<section>
+  <div class="num">Figure 4 · why tunnel state matters</div>
+  <h2>Which route owns the forged source decides the reverse-path check</h2>
+  <p>The Left ASA holds up to four routes that cover <span class="mono">198.51.100.20</span>. The check passes only when the winning route points at outside, the interface the packet arrived on. Most specific prefix wins, then lowest distance.</p>
+  <figure>
+    <div class="scroll">
+    <table>
+      <thead>
+        <tr><th>Config state</th><th>Tunnel D up: winning route</th><th class="c">Valid on outside?</th><th>Tunnel D down: winning route</th><th class="c">Valid on outside?</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><b>Baseline</b></td><td class="mono">/32 via vti-r1 (distance 1)</td><td class="c drop">No</td><td class="mono">/32 via Null0 (distance 250)</td><td class="c drop">No</td></tr>
+        <tr><td><b>leftover-hostroute</b></td><td class="mono">/32 via vti-r1 (1) beats outside (5)</td><td class="c drop">No</td><td class="mono">/32 via outside (5) beats Null0 (250)</td><td class="c reach">Yes</td></tr>
+        <tr><td><b>no-null0</b></td><td class="mono">/32 via vti-r1 (distance 1)</td><td class="c drop">No</td><td class="mono">/29 via outside (covering route)</td><td class="c reach">Yes</td></tr>
+        <tr><td><b>no-urpf</b></td><td>check is off, route is irrelevant</td><td class="c reach">Not checked</td><td>check is off, route is irrelevant</td><td class="c reach">Not checked</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <figcaption>Two of the three group 2 mistakes are dormant while tunnel D is up, and only open the hole when the tunnel drops. The covering <span class="mono">/29</span> route stands in for the default route a production ASA would have.</figcaption>
+  </figure>
+</section>
+
+<nav class="pager"><a href="figure-3-the-attack-and-the-two-layers.html">&larr; Figure 3: A forged packet has to pass two separate checks</a><a href="../lab-overview.html">All figures</a><a href="figure-5-measured-results.html">Figure 5: All 40 combinations, as measured on the lab &rarr;</a></nav>
+</main>
+</body>
+</html>
