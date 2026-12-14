@@ -245,3 +245,6 @@ See `README.md` for the full tree. Key entry points:
 - `common/verify-on-asa-l.txt`       — the asa-l checks
 - `docs/lab-overview.html`           — index of the visual report of the verified routed lab; one page per
                                        figure in `docs/lab-overview/` (shared `style.css`, each prints on one sheet)
+- `docs/lab-overview.md`             — the same report as one Markdown file for GitHub; hand-maintained copy,
+                                       keep it in step with the HTML. Its three diagrams are
+                                       `docs/lab-overview/svg/figure-N.svg`, extracted from the HTML figures

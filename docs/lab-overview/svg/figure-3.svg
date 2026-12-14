@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" color="#16212e" font-family='"IBM Plex Sans","Segoe UI",Helvetica,Arial,sans-serif' viewBox="0 0 960 250" role="img" aria-label="The attacker sends a packet with forged source 198.51.100.20 to 203.0.113.2. The WAN core forwards it to the Left ASA outside interface, where it must pass the reverse-path check and then the outside filtering before it can reach tun-l. In the baseline both checks drop it.">
+<style>
+.n{fill:#e8edf2;stroke:currentColor;stroke-width:1.2}
+.n2{fill:none;stroke:currentColor;stroke-width:1.2}
+.dut{fill:#e8edf2;stroke:currentColor;stroke-width:2.6}
+.frame{fill:none;stroke:#5a6878;stroke-width:1.1;stroke-dasharray:5 4}
+.wire{stroke:currentColor;stroke-width:1.4;fill:none}
+.tun{stroke:#0d7a80;stroke-width:2.2;fill:none;stroke-dasharray:7 4}
+.dev{stroke:#0d7a80;stroke-width:1.4;fill:none;stroke-dasharray:2 4}
+.atk{stroke:#b45f06;stroke-width:2.4;fill:none}
+.t{fill:currentColor;font-size:13px}
+.tb{fill:currentColor;font-size:13.5px;font-weight:600}
+.ts{fill:#5a6878;font-size:11.5px;font-family:"IBM Plex Mono",Consolas,"Courier New",monospace}
+.tt{fill:#0d7a80;font-size:12px;font-weight:600}
+.ta{fill:#b45f06;font-size:12px;font-weight:600}
+.tok{fill:#1c6b3a;font-size:12px;font-weight:600}
+.gate{fill:#d9efe0;stroke:#1c6b3a;stroke-width:1.6}
+</style>
+<rect width="960" height="250" fill="#ffffff"/>
+<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<rect class="n" x="15" y="70" width="130" height="60" rx="4" style="stroke:#b45f06"/>
+<text class="tb" x="80" y="95" text-anchor="middle">attacker</text>
+<text class="ts" x="80" y="114" text-anchor="middle">scapy, 2 packets</text>
+<rect class="n" x="205" y="70" width="110" height="60" rx="4"/>
+<text class="tb" x="260" y="95" text-anchor="middle">wan core</text>
+<text class="ts" x="260" y="114" text-anchor="middle">forwards it</text>
+<rect class="frame" x="370" y="24" width="400" height="206" rx="6"/>
+<text class="tb" x="386" y="46">asa-l, arriving on outside</text>
+<rect class="gate" x="390" y="64" width="170" height="72" rx="4"/>
+<text class="tb" x="475" y="88" text-anchor="middle">Anti-spoof</text>
+<text class="t" x="475" y="107" text-anchor="middle">reverse-path check</text>
+<text class="ts" x="475" y="125" text-anchor="middle">is this source valid here?</text>
+<rect class="gate" x="582" y="64" width="170" height="72" rx="4"/>
+<text class="tb" x="667" y="88" text-anchor="middle">Outside filtering</text>
+<text class="t" x="667" y="107" text-anchor="middle">no permit to the DMZ</text>
+<text class="ts" x="667" y="125" text-anchor="middle">ACL and security level</text>
+<rect class="n" x="825" y="70" width="120" height="60" rx="4"/>
+<text class="tb" x="885" y="95" text-anchor="middle">tun-l</text>
+<text class="ts" x="885" y="114" text-anchor="middle">203.0.113.2</text>
+<line class="atk" x1="145" y1="100" x2="203" y2="100" marker-end="url(#a3)"/>
+<line class="atk" x1="315" y1="100" x2="388" y2="100" marker-end="url(#a3)"/>
+<line class="atk" x1="560" y1="100" x2="580" y2="100" marker-end="url(#a3)" stroke-dasharray="4 3"/>
+<line class="atk" x1="752" y1="100" x2="823" y2="100" marker-end="url(#a3)" stroke-dasharray="4 3"/>
+<text class="ta" x="15" y="56">src 198.51.100.20 (forged) → dst 203.0.113.2 · UDP 500 and ESP</text>
+<text class="tok" x="475" y="160" text-anchor="middle">baseline: drops here first</text>
+<text class="ts" x="475" y="178" text-anchor="middle">asp drop: rpf-violated</text>
+<text class="ts" x="475" y="198" text-anchor="middle">broken by group 2 mistakes</text>
+<text class="tok" x="667" y="160" text-anchor="middle">baseline: would also drop</text>
+<text class="ts" x="667" y="178" text-anchor="middle">asp drop: acl-drop</text>
+<text class="ts" x="667" y="198" text-anchor="middle">broken by group 1 mistakes</text>
+</svg>
