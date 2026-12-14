@@ -7,6 +7,9 @@ remote tunnel device, does the Left ASA stop the packet before it reaches the lo
 tunnel device? The baseline stops it twice over. The spoof gets through only when one
 mistake from each of two groups is present together.
 
+All seven figures are also in one editable draw.io file, one page per figure:
+[`lab-overview/lab-overview.drawio`](lab-overview/lab-overview.drawio).
+
 | | |
 |---|---|
 | **40 / 40** | test cases matched the expected result |

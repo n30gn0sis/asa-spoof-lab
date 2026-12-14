@@ -248,3 +248,6 @@ See `README.md` for the full tree. Key entry points:
 - `docs/lab-overview.md`             — the same report as one Markdown file for GitHub; hand-maintained copy,
                                        keep it in step with the HTML. Its three diagrams are
                                        `docs/lab-overview/svg/figure-N.svg`, extracted from the HTML figures
+- `docs/lab-overview/lab-overview.drawio` — the seven figures as editable draw.io pages. Generated from the figure
+                                       HTML pages by `tools/overview_to_drawio.py` (`--check` to compare); hand
+                                       edits are overwritten on re-run. Not yet opened in draw.io
