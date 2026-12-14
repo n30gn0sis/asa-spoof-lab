@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figure 5: All 40 combinations, as measured on the lab · ASA spoof lab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<nav class="pager"><a href="figure-4-why-tunnel-state-matters.html">&larr; Figure 4: Which route owns the forged source decides the reverse-path check</a><a href="../lab-overview.html">All figures</a><a href="figure-6-how-each-case-is-tested.html">Figure 6: The matrix driver's loop &rarr;</a></nav>
+
+<section>
+  <div class="num">Figure 5 · measured results</div>
+  <h2>All 40 combinations, as measured on the lab</h2>
+  <figure>
+    <div class="scroll">
+    <table>
+      <thead>
+        <tr><th rowspan="2">Group 1 mistake</th><th class="c" colspan="2">no group 2 mistake</th><th class="c" colspan="2">no-urpf</th><th class="c" colspan="2">leftover-hostroute</th><th class="c" colspan="2">no-null0</th></tr>
+        <tr><th class="c">D up</th><th class="c">D down</th><th class="c">D up</th><th class="c">D down</th><th class="c">D up</th><th class="c">D down</th><th class="c">D up</th><th class="c">D down</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><b>none</b></td><td class="c drop">drop</td><td class="c drop">drop</td><td class="c drop">drop</td><td class="c drop">drop</td><td class="c drop">drop</td><td class="c drop">drop</td><td class="c drop">drop</td><td class="c drop">drop</td></tr>
+        <tr><td><b>leftover-passthru</b></td><td class="c drop">drop</td><td class="c drop">drop</td><td class="c reach">REACHES</td><td class="c reach">REACHES</td><td class="c drop">drop</td><td class="c reach">REACHES</td><td class="c drop">drop</td><td class="c reach">REACHES</td></tr>
+        <tr><td><b>broad-permit</b></td><td class="c drop">drop</td><td class="c drop">drop</td><td class="c reach">REACHES</td><td class="c reach">REACHES</td><td class="c drop">drop</td><td class="c reach">REACHES</td><td class="c drop">drop</td><td class="c reach">REACHES</td></tr>
+        <tr><td><b>global-acl</b></td><td class="c drop">drop</td><td class="c drop">drop</td><td class="c reach">REACHES</td><td class="c reach">REACHES</td><td class="c drop">drop</td><td class="c reach">REACHES</td><td class="c drop">drop</td><td class="c reach">REACHES</td></tr>
+        <tr><td><b>seclevel</b></td><td class="c drop">drop</td><td class="c drop">drop</td><td class="c reach">REACHES</td><td class="c reach">REACHES</td><td class="c drop">drop</td><td class="c reach">REACHES</td><td class="c drop">drop</td><td class="c reach">REACHES</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <figcaption>"REACHES" means both forged packets were captured on <span class="mono">tun-l</span>. Every cell matched the expected result, and the static config linter predicted the same 40 outcomes without booting the lab. The Left ASA's running-config was identical before and after the run.</figcaption>
+  </figure>
+</section>
+
+<nav class="pager"><a href="figure-4-why-tunnel-state-matters.html">&larr; Figure 4: Which route owns the forged source decides the reverse-path check</a><a href="../lab-overview.html">All figures</a><a href="figure-6-how-each-case-is-tested.html">Figure 6: The matrix driver's loop &rarr;</a></nav>
+</main>
+</body>
+</html>

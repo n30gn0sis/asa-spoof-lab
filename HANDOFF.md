@@ -243,4 +243,5 @@ See `README.md` for the full tree. Key entry points:
 - `containerlab/misconfigs/`         — the 7 snippets + pair matrix
 - `common/spoof_test.py`             — the attack
 - `common/verify-on-asa-l.txt`       — the asa-l checks
-- `docs/lab-overview.html`           — one-page visual report of the verified routed lab
+- `docs/lab-overview.html`           — index of the visual report of the verified routed lab; one page per
+                                       figure in `docs/lab-overview/` (shared `style.css`, each prints on one sheet)

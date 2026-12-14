@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figure 2: Three sites joined across a simulated WAN · ASA spoof lab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<nav class="pager"><a href="figure-1-where-it-runs.html">&larr; Figure 1: Three levels of virtualisation, driven over SSH</a><a href="../lab-overview.html">All figures</a><a href="figure-3-the-attack-and-the-two-layers.html">Figure 3: A forged packet has to pass two separate checks &rarr;</a></nav>
+
+<section>
+  <div class="num">Figure 2 · the lab</div>
+  <h2>Three sites joined across a simulated WAN</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 520" role="img" aria-label="Lab topology. The Left ASA, Right-1 ASA and Right-2 ASA each connect their outside interface to a WAN core router, and each has a tunnel device behind it. An attacker also connects to the WAN core. ASA tunnels D and B join the Left ASA to the two right ASAs, and device tunnels A and C run inside them.">
+      <!-- device tunnels (outer arcs) -->
+      <path class="dev" d="M70 222 C 150 -10, 760 -10, 890 105"/>
+      <path class="dev" d="M70 278 C 150 530, 760 530, 890 395"/>
+      <!-- ASA tunnels -->
+      <path class="tun" d="M250 222 C 320 60, 560 60, 655 122"/>
+      <path class="tun" d="M250 278 C 320 440, 560 440, 655 378"/>
+      <text class="tt" x="430" y="28" text-anchor="middle">device tunnel A (rides inside D)</text>
+      <text class="tt" x="455" y="80" text-anchor="middle">ASA tunnel D · IKEv2 VTI · 169.254.11.0/30</text>
+      <text class="tt" x="455" y="428" text-anchor="middle">ASA tunnel B · IKEv2 VTI · 169.254.2.0/30</text>
+      <text class="tt" x="430" y="500" text-anchor="middle">device tunnel C (rides inside B)</text>
+      <!-- physical links -->
+      <line class="wire" x1="125" y1="250" x2="195" y2="250"/>
+      <line class="wire" x1="305" y1="250" x2="425" y2="250"/>
+      <line class="wire" x1="535" y1="240" x2="655" y2="140"/>
+      <line class="wire" x1="535" y1="260" x2="655" y2="360"/>
+      <line class="wire" x1="765" y1="130" x2="835" y2="130"/>
+      <line class="wire" x1="765" y1="370" x2="835" y2="370"/>
+      <line class="atk" x1="480" y1="318" x2="480" y2="276"/>
+      <text class="ts" x="160" y="242" text-anchor="middle">dmz</text>
+      <text class="ts" x="160" y="266" text-anchor="middle">203.0.113.0/29</text>
+      <text class="ts" x="365" y="242" text-anchor="middle">outside</text>
+      <text class="ts" x="365" y="266" text-anchor="middle">100.64.1.0/30</text>
+      <text class="ts" x="560" y="188">100.64.2.0/30</text>
+      <text class="ts" x="560" y="322">100.64.3.0/30</text>
+      <text class="ts" x="800" y="122" text-anchor="middle">dmz</text>
+      <text class="ts" x="800" y="148" text-anchor="middle">198.51.100.16/29</text>
+      <text class="ts" x="800" y="362" text-anchor="middle">inside</text>
+      <text class="ts" x="800" y="388" text-anchor="middle">10.3.1.0/24</text>
+      <text class="ts" x="488" y="302">100.64.9.0/30</text>
+      <!-- nodes -->
+      <rect class="n" x="15" y="225" width="110" height="50" rx="4"/>
+      <text class="tb" x="70" y="246" text-anchor="middle">tun-l</text>
+      <text class="ts" x="70" y="264" text-anchor="middle">203.0.113.2</text>
+      <rect class="dut" x="195" y="225" width="110" height="50" rx="4"/>
+      <text class="tb" x="250" y="246" text-anchor="middle">asa-l</text>
+      <text class="ts" x="250" y="264" text-anchor="middle">under test</text>
+      <rect class="n" x="425" y="225" width="110" height="50" rx="4"/>
+      <text class="tb" x="480" y="246" text-anchor="middle">wan core</text>
+      <text class="ts" x="480" y="264" text-anchor="middle">Linux router</text>
+      <rect class="n" x="655" y="105" width="110" height="50" rx="4"/>
+      <text class="tb" x="710" y="126" text-anchor="middle">asa-r1</text>
+      <text class="ts" x="710" y="144" text-anchor="middle">Right-1 ASA</text>
+      <rect class="n" x="835" y="105" width="110" height="50" rx="4"/>
+      <text class="tb" x="890" y="126" text-anchor="middle">tun-r1</text>
+      <text class="ts" x="890" y="144" text-anchor="middle">198.51.100.20</text>
+      <rect class="n" x="655" y="345" width="110" height="50" rx="4"/>
+      <text class="tb" x="710" y="366" text-anchor="middle">asa-r2</text>
+      <text class="ts" x="710" y="384" text-anchor="middle">Right-2 ASA</text>
+      <rect class="n" x="835" y="345" width="110" height="50" rx="4"/>
+      <text class="tb" x="890" y="366" text-anchor="middle">tun-r2</text>
+      <text class="ts" x="890" y="384" text-anchor="middle">10.3.1.10</text>
+      <rect class="n" x="425" y="318" width="110" height="50" rx="4" style="stroke:var(--spoof)"/>
+      <text class="tb" x="480" y="339" text-anchor="middle">attacker</text>
+      <text class="ts" x="480" y="357" text-anchor="middle">100.64.9.2</text>
+    </svg>
+    </div>
+    <figcaption>The Left ASA (heavy outline) is the device under test. The tunnel devices only ever talk to each other through the ASA-to-ASA tunnels, so nothing from the WAN should reach <span class="mono">tun-l</span> directly. The WAN core has reverse-path filtering switched off so a forged packet is actually delivered to the Left ASA.</figcaption>
+    <div class="legend" style="margin-top:10px">
+      <span><i class="l-wire"></i>physical link</span>
+      <span><i class="l-tun"></i>ASA-to-ASA tunnel</span>
+      <span><i class="l-dev"></i>device tunnel inside it</span>
+      <span><i class="l-atk"></i>attacker link</span>
+    </div>
+  </figure>
+</section>
+
+<nav class="pager"><a href="figure-1-where-it-runs.html">&larr; Figure 1: Three levels of virtualisation, driven over SSH</a><a href="../lab-overview.html">All figures</a><a href="figure-3-the-attack-and-the-two-layers.html">Figure 3: A forged packet has to pass two separate checks &rarr;</a></nav>
+</main>
+</body>
+</html>

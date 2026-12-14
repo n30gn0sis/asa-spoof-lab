@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figure 3: A forged packet has to pass two separate checks · ASA spoof lab</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<nav class="pager"><a href="figure-2-the-lab.html">&larr; Figure 2: Three sites joined across a simulated WAN</a><a href="../lab-overview.html">All figures</a><a href="figure-4-why-tunnel-state-matters.html">Figure 4: Which route owns the forged source decides the reverse-path check &rarr;</a></nav>
+
+<section>
+  <div class="num">Figure 3 · the attack and the two layers</div>
+  <h2>A forged packet has to pass two separate checks</h2>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 960 250" role="img" aria-label="The attacker sends a packet with forged source 198.51.100.20 to 203.0.113.2. The WAN core forwards it to the Left ASA outside interface, where it must pass the reverse-path check and then the outside filtering before it can reach tun-l. In the baseline both checks drop it.">
+      <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+      <rect class="n" x="15" y="70" width="130" height="60" rx="4" style="stroke:var(--spoof)"/>
+      <text class="tb" x="80" y="95" text-anchor="middle">attacker</text>
+      <text class="ts" x="80" y="114" text-anchor="middle">scapy, 2 packets</text>
+      <rect class="n" x="205" y="70" width="110" height="60" rx="4"/>
+      <text class="tb" x="260" y="95" text-anchor="middle">wan core</text>
+      <text class="ts" x="260" y="114" text-anchor="middle">forwards it</text>
+      <rect class="frame" x="370" y="24" width="400" height="206" rx="6"/>
+      <text class="tb" x="386" y="46">asa-l, arriving on outside</text>
+      <rect class="gate" x="390" y="64" width="170" height="72" rx="4"/>
+      <text class="tb" x="475" y="88" text-anchor="middle">Anti-spoof</text>
+      <text class="t" x="475" y="107" text-anchor="middle">reverse-path check</text>
+      <text class="ts" x="475" y="125" text-anchor="middle">is this source valid here?</text>
+      <rect class="gate" x="582" y="64" width="170" height="72" rx="4"/>
+      <text class="tb" x="667" y="88" text-anchor="middle">Outside filtering</text>
+      <text class="t" x="667" y="107" text-anchor="middle">no permit to the DMZ</text>
+      <text class="ts" x="667" y="125" text-anchor="middle">ACL and security level</text>
+      <rect class="n" x="825" y="70" width="120" height="60" rx="4"/>
+      <text class="tb" x="885" y="95" text-anchor="middle">tun-l</text>
+      <text class="ts" x="885" y="114" text-anchor="middle">203.0.113.2</text>
+      <line class="atk" x1="145" y1="100" x2="203" y2="100" marker-end="url(#a3)"/>
+      <line class="atk" x1="315" y1="100" x2="388" y2="100" marker-end="url(#a3)"/>
+      <line class="atk" x1="560" y1="100" x2="580" y2="100" marker-end="url(#a3)" stroke-dasharray="4 3"/>
+      <line class="atk" x1="752" y1="100" x2="823" y2="100" marker-end="url(#a3)" stroke-dasharray="4 3"/>
+      <text class="ta" x="15" y="56">src 198.51.100.20 (forged) → dst 203.0.113.2 · UDP 500 and ESP</text>
+      <text class="tok" x="475" y="160" text-anchor="middle">baseline: drops here first</text>
+      <text class="ts" x="475" y="178" text-anchor="middle">asp drop: rpf-violated</text>
+      <text class="ts" x="475" y="198" text-anchor="middle">broken by group 2 mistakes</text>
+      <text class="tok" x="667" y="160" text-anchor="middle">baseline: would also drop</text>
+      <text class="ts" x="667" y="178" text-anchor="middle">asp drop: acl-drop</text>
+      <text class="ts" x="667" y="198" text-anchor="middle">broken by group 1 mistakes</text>
+    </svg>
+    </div>
+    <figcaption>The forged address belongs to the Right-1 tunnel device, which the Left ASA only ever expects to hear from through tunnel D. Removing one layer is not enough: with the reverse-path check alone removed, the lab showed the packet dying at the filtering layer instead.</figcaption>
+  </figure>
+
+  <div class="two">
+    <div class="card">
+      <h3>Group 1: the outside interface lets it in</h3>
+      <ul>
+        <li><b>leftover-passthru</b> — old permits for the device's IKE and ESP left on outside</li>
+        <li><b>broad-permit</b> — <code>permit ip any</code> toward the DMZ device</li>
+        <li><b>global-acl</b> — a global ACL that also applies to outside</li>
+        <li><b>seclevel</b> — DMZ dropped to level 0 with same-security traffic permitted</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Group 2: the forged source looks valid</h3>
+      <ul>
+        <li><b>no-urpf</b> — reverse-path check removed from outside</li>
+        <li><b>leftover-hostroute</b> — stale floating host route (distance 5) pointing at outside</li>
+        <li><b>no-null0</b> — the fail-closed Null0 route removed</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<nav class="pager"><a href="figure-2-the-lab.html">&larr; Figure 2: Three sites joined across a simulated WAN</a><a href="../lab-overview.html">All figures</a><a href="figure-4-why-tunnel-state-matters.html">Figure 4: Which route owns the forged source decides the reverse-path check &rarr;</a></nav>
+</main>
+</body>
+</html>
