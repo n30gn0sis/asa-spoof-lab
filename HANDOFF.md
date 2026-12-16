@@ -251,3 +251,6 @@ See `README.md` for the full tree. Key entry points:
 - `docs/lab-overview/lab-overview.drawio` — the seven figures as editable draw.io pages. Generated from the figure
                                        HTML pages by `tools/overview_to_drawio.py` (`--check` to compare); hand
                                        edits are overwritten on re-run. Not yet opened in draw.io
+- `docs/lab-overview/before-after-right1-asa.drawio` — simplified before/after drawing: Right-1 device directly on
+                                       the WAN, then behind its own ASA with the ASA-to-ASA tunnel. Hand-owned;
+                                       the 'before' state is the migration story, not a lab run. Not yet opened in draw.io
