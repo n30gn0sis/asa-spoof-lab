@@ -4,6 +4,9 @@ Context carried over from the chat that built this. A fresh Claude Code session
 has none of that conversation, so this file is the source of truth for intent and
 decisions. Read it first.
 
+Multi-vendor follow-on: `docs/handoff-fw-spoof-lab.md` is the handoff for a new repo,
+`fw-spoof-lab`, that builds other vendors' versions of this lab (Palo Alto first).
+
 ## What this lab is
 
 A reproducible lab that proves how a Cisco ASA should block a WAN packet that
