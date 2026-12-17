@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" color="#16212e" font-family='"IBM Plex Sans","Segoe UI",Helvetica,Arial,sans-serif' viewBox="0 0 960 520" role="img" aria-label="Lab topology. The Left ASA, Right-1 ASA and Right-2 ASA each connect their outside interface to a WAN core router, and each has a tunnel device behind it. An attacker also connects to the WAN core. ASA tunnels D and B join the Left ASA to the two right ASAs, and device tunnels A and C run inside them.">
+<style>
+.n{fill:#e8edf2;stroke:currentColor;stroke-width:1.2}
+.n2{fill:none;stroke:currentColor;stroke-width:1.2}
+.dut{fill:#e8edf2;stroke:currentColor;stroke-width:2.6}
+.frame{fill:none;stroke:#5a6878;stroke-width:1.1;stroke-dasharray:5 4}
+.wire{stroke:currentColor;stroke-width:1.4;fill:none}
+.tun{stroke:#0d7a80;stroke-width:2.2;fill:none;stroke-dasharray:7 4}
+.dev{stroke:#0d7a80;stroke-width:1.4;fill:none;stroke-dasharray:2 4}
+.atk{stroke:#b45f06;stroke-width:2.4;fill:none}
+.t{fill:currentColor;font-size:13px}
+.tb{fill:currentColor;font-size:13.5px;font-weight:600}
+.ts{fill:#5a6878;font-size:11.5px;font-family:"IBM Plex Mono",Consolas,"Courier New",monospace}
+.tt{fill:#0d7a80;font-size:12px;font-weight:600}
+.ta{fill:#b45f06;font-size:12px;font-weight:600}
+.tok{fill:#1c6b3a;font-size:12px;font-weight:600}
+.gate{fill:#d9efe0;stroke:#1c6b3a;stroke-width:1.6}
+</style>
+<rect width="960" height="520" fill="#ffffff"/>
+<!-- device tunnels (outer arcs) -->
+<path class="dev" d="M70 222 C 150 -10, 760 -10, 890 105"/>
+<path class="dev" d="M70 278 C 150 530, 760 530, 890 395"/>
+<!-- ASA tunnels -->
+<path class="tun" d="M250 222 C 320 60, 560 60, 655 122"/>
+<path class="tun" d="M250 278 C 320 440, 560 440, 655 378"/>
+<text class="tt" x="430" y="28" text-anchor="middle">device tunnel A (rides inside D)</text>
+<text class="tt" x="455" y="80" text-anchor="middle">ASA tunnel D · IKEv2 VTI · 169.254.11.0/30</text>
+<text class="tt" x="455" y="428" text-anchor="middle">ASA tunnel B · IKEv2 VTI · 169.254.2.0/30</text>
+<text class="tt" x="430" y="500" text-anchor="middle">device tunnel C (rides inside B)</text>
+<!-- physical links -->
+<line class="wire" x1="125" y1="250" x2="195" y2="250"/>
+<line class="wire" x1="305" y1="250" x2="425" y2="250"/>
+<line class="wire" x1="535" y1="240" x2="655" y2="140"/>
+<line class="wire" x1="535" y1="260" x2="655" y2="360"/>
+<line class="wire" x1="765" y1="130" x2="835" y2="130"/>
+<line class="wire" x1="765" y1="370" x2="835" y2="370"/>
+<line class="atk" x1="480" y1="318" x2="480" y2="276"/>
+<text class="ts" x="160" y="242" text-anchor="middle">dmz</text>
+<text class="ts" x="160" y="292" text-anchor="middle">203.0.113.0/29</text>
+<text class="ts" x="365" y="242" text-anchor="middle">outside</text>
+<text class="ts" x="365" y="266" text-anchor="middle">100.64.1.0/30</text>
+<text class="ts" x="592" y="216">100.64.2.0/30</text>
+<text class="ts" x="592" y="290">100.64.3.0/30</text>
+<text class="ts" x="800" y="122" text-anchor="middle">dmz</text>
+<text class="ts" x="800" y="172" text-anchor="middle">198.51.100.16/29</text>
+<text class="ts" x="800" y="362" text-anchor="middle">inside</text>
+<text class="ts" x="800" y="412" text-anchor="middle">10.3.1.0/24</text>
+<text class="ts" x="472" y="302" text-anchor="end">100.64.9.0/30</text>
+<!-- nodes -->
+<rect class="n" x="15" y="225" width="110" height="50" rx="4"/>
+<text class="tb" x="70" y="246" text-anchor="middle">tun-l</text>
+<text class="ts" x="70" y="264" text-anchor="middle">203.0.113.2</text>
+<rect class="dut" x="195" y="225" width="110" height="50" rx="4"/>
+<text class="tb" x="250" y="246" text-anchor="middle">asa-l</text>
+<text class="ts" x="250" y="264" text-anchor="middle">under test</text>
+<rect class="n" x="425" y="225" width="110" height="50" rx="4"/>
+<text class="tb" x="480" y="246" text-anchor="middle">wan core</text>
+<text class="ts" x="480" y="264" text-anchor="middle">Linux router</text>
+<rect class="n" x="655" y="105" width="110" height="50" rx="4"/>
+<text class="tb" x="710" y="126" text-anchor="middle">asa-r1</text>
+<text class="ts" x="710" y="144" text-anchor="middle">Right-1 ASA</text>
+<rect class="n" x="835" y="105" width="110" height="50" rx="4"/>
+<text class="tb" x="890" y="126" text-anchor="middle">tun-r1</text>
+<text class="ts" x="890" y="144" text-anchor="middle">198.51.100.20</text>
+<rect class="n" x="655" y="345" width="110" height="50" rx="4"/>
+<text class="tb" x="710" y="366" text-anchor="middle">asa-r2</text>
+<text class="ts" x="710" y="384" text-anchor="middle">Right-2 ASA</text>
+<rect class="n" x="835" y="345" width="110" height="50" rx="4"/>
+<text class="tb" x="890" y="366" text-anchor="middle">tun-r2</text>
+<text class="ts" x="890" y="384" text-anchor="middle">10.3.1.10</text>
+<rect class="n" x="425" y="318" width="110" height="50" rx="4" style="stroke:#b45f06"/>
+<text class="tb" x="480" y="339" text-anchor="middle">attacker</text>
+<text class="ts" x="480" y="357" text-anchor="middle">100.64.9.2</text>
+</svg>

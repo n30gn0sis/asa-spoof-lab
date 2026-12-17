@@ -4,6 +4,9 @@ Context carried over from the chat that built this. A fresh Claude Code session
 has none of that conversation, so this file is the source of truth for intent and
 decisions. Read it first.
 
+Multi-vendor follow-on: `docs/handoff-fw-spoof-lab.md` is the handoff for a new repo,
+`fw-spoof-lab`, that builds other vendors' versions of this lab (Palo Alto first).
+
 ## What this lab is
 
 A reproducible lab that proves how a Cisco ASA should block a WAN packet that
@@ -245,3 +248,12 @@ See `README.md` for the full tree. Key entry points:
 - `common/verify-on-asa-l.txt`       — the asa-l checks
 - `docs/lab-overview.html`           — index of the visual report of the verified routed lab; one page per
                                        figure in `docs/lab-overview/` (shared `style.css`, each prints on one sheet)
+- `docs/lab-overview.md`             — the same report as one Markdown file for GitHub; hand-maintained copy,
+                                       keep it in step with the HTML. Its three diagrams are
+                                       `docs/lab-overview/svg/figure-N.svg`, extracted from the HTML figures
+- `docs/lab-overview/lab-overview.drawio` — the seven figures as editable draw.io pages. Generated from the figure
+                                       HTML pages by `tools/overview_to_drawio.py` (`--check` to compare); hand
+                                       edits are overwritten on re-run. Not yet opened in draw.io
+- `docs/lab-overview/before-after-right1-asa.drawio` — simplified before/after drawing: Right-1 device directly on
+                                       the WAN, then behind its own ASA with the ASA-to-ASA tunnel. Hand-owned;
+                                       the 'before' state is the migration story, not a lab run. Not yet opened in draw.io
